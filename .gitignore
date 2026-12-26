@@ -1,0 +1,21 @@
+# Local model weights, quantized build artifacts, and compiled offline HTML bundles
+# (Publish dist/*.html via GitHub Releases to keep the Git repository lightweight)
+models/
+build/
+dist/
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+.idea/
