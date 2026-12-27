@@ -24,19 +24,19 @@ VARIANT_PRESETS: Dict[str, Dict[str, str]] = {
     "26m": {
         "weights": "build/model_q8_0.mm2b",
         "tokenizer": "build/tokenizer_slim.json",
-        "out": "dist/minimind2_26m_offline.html",
+        "out": "dist/minimind2_26m_ft.html",
         "default_encoding": "base64",
     },
     "104m": {
         "weights": "build/104m/model_q4_0.mm2b",
         "tokenizer": "build/104m/tokenizer_slim.json",
-        "out": "dist/minimind2_104m_offline.html",
+        "out": "dist/minimind2_104m_ft.html",
         "default_encoding": "base64",
     },
     "moe": {
         "weights": "build/moe/model_q4_0.mm2b",
         "tokenizer": "build/moe/tokenizer_slim.json",
-        "out": "dist/minimind2_moe_offline.html",
+        "out": "dist/minimind2_moe_145m_ft.html",
         "default_encoding": "base122",
     },
 }
@@ -151,6 +151,18 @@ def strip_data_script_bodies(html: str) -> str:
         html,
         flags=re.DOTALL | re.IGNORECASE,
     )
+    html = re.sub(
+        r'(<script\b[^>]*\bid=["\']mm2-preset-lora["\'][^>]*>).*?(</script>)',
+        r"\1\2",
+        html,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    html = re.sub(
+        r'(<script\b[^>]*\bid=["\']mm2-preset-rag["\'][^>]*>).*?(</script>)',
+        r"\1\2",
+        html,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
     return html
 
 
@@ -210,6 +222,8 @@ def main() -> int:
     parser.add_argument("--chunk-chars", type=int, default=2_097_152)
     parser.add_argument("--raw-chunk-bytes", type=int, default=1_572_858)
     parser.add_argument("--max-bytes", type=int, default=100_000_000)
+    parser.add_argument("--preset-lora", type=str, default=None, help="Optional .mm2lora file to embed.")
+    parser.add_argument("--preset-rag", type=str, default=None, help="Optional RAG JSON file to embed.")
     args = parser.parse_args()
 
     if args.chunk_chars <= 0 or (args.chunk_chars % 4) != 0:
@@ -246,12 +260,34 @@ def main() -> int:
         sub_badge += f" · MoE {n_routed}E(Top{top_k}){shared_str}"
 
     js_parts: List[str] = []
-    for js_file in ("src/tokenizer.js", "src/engine.js", "src/worker.js"):
+    worker_files = (
+        "src/wasm_simd.js",
+        "src/tokenizer.js",
+        "src/engine.js",
+        "src/trainer.js",
+        "src/worker.js",
+    )
+    for js_file in worker_files:
         src = Path(js_file).read_text(encoding="utf-8")
         if re.search(r"</script>", src, flags=re.IGNORECASE):
             raise ValueError(f"{js_file} contains a literal </script> tag which breaks inline embedding")
         js_parts.append(f"/* === {js_file} === */\n{src}")
     worker_code = "\n\n".join(js_parts)
+
+    rag_code = Path("src/rag.js").read_text(encoding="utf-8")
+    if re.search(r"</script>", rag_code, flags=re.IGNORECASE):
+        raise ValueError("src/rag.js contains a literal </script> tag which breaks inline embedding")
+
+    preset_lora_b64 = ""
+    if args.preset_lora:
+        lora_raw = Path(args.preset_lora).read_bytes()
+        preset_lora_b64 = base64.b64encode(lora_raw).decode("ascii")
+
+    preset_rag_embedded = ""
+    if args.preset_rag:
+        rag_raw = Path(args.preset_rag).read_text(encoding="utf-8")
+        json.loads(rag_raw)
+        preset_rag_embedded = rag_raw.replace("</", "<\\/")
 
     tok_raw = tok_path.read_text(encoding="utf-8")
     # Validate JSON and guard against literal </ inside HTML script tag.
@@ -316,8 +352,11 @@ def main() -> int:
         "<!--__TITLE__-->": display_label,
         "<!--__MODEL_BADGE__-->": display_label,
         "<!--__MODEL_SUB_BADGE__-->": sub_badge,
+        "<!--__RAG_CODE__-->": rag_code,
         "<!--__WORKER_CODE__-->": worker_code,
         "<!--__TOKENIZER_JSON__-->": tok_embedded,
+        "<!--__PRESET_LORA__-->": preset_lora_b64,
+        "<!--__PRESET_RAG__-->": preset_rag_embedded,
         "<!--__WEIGHTS_CHUNKS__-->": chunk_tags,
         "__WEIGHTS_BYTES__": str(len(weight_bytes)),
         "__COMPRESSED_BYTES__": str(len(encoded_source)),

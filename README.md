@@ -1,10 +1,11 @@
 # OneFileLLM
 
-将完整的大语言模型权重、Byte-Level BPE 分词器、纯 JavaScript 推理引擎与 Material Design 3 聊天界面全部打包进**单个独立 HTML 文件**，体积严格控制在 **100 MB 以内**，断网环境下双击（`file://`）即可在浏览器本地进行流式中文对话。
+将完整的大语言模型权重、Byte-Level BPE 分词器、纯 JS / 内联微体积 WASM SIMD128 推理与微调引擎、可选微型本地知识检索（Micro-RAG）以及 Material Design 3 聊天界面全部打包进**单个独立 HTML 文件**，体积严格控制在 **100 MB 以内**，断网环境下双击（`file://`）即可在浏览器本地进行流式中文对话与小样本微调。
 
 - **真·单文件完全离线**：零后端、零 CDN、零网络字体、零外部 JS/CSS/WASM 文件，构建期自动执行静态正则审计，严禁任何外部资源加载标签或网络 API 调用。
-- **零重型框架**：不依赖 `Transformers.js`、`WebLLM`、`ONNX Runtime Web` 或 WASM，仅使用原生 JS `TypedArray` + `Blob` Web Worker 从零实现 Llama / MoE 推理引擎。
-- **严格体积工程**：`Q8_0`/`Q4_0` 分组量化 + `.mm2b` 自定义二进制格式 + HTML-Safe Base122 + 超 95 MB 自动 `gzip`（浏览器原生 `DecompressionStream` 流式解压），连 145M 参数的 MoE 模型也能压进 ~82.5 MB。
+- **零重型框架 + 7.98 KB 内联 WASM SIMD128**：不依赖 `Transformers.js`、`WebLLM`、`ONNX Runtime Web` 或外部工具链；纯 Python 直接生成的 7,984 B WASM SIMD128 内核与 `.mm2b` 权重零拷贝共享 `WebAssembly.Memory`，Prefill 实测提速 **4.07×–5.70×**，不支持 SIMD 的浏览器自动无感回退纯 JS。
+- **浏览器端低配友好分级 QLoRA 微调**：冻结前缀特征缓存 + 最后 2–3 层 Attention & FFN（MoE 为 Shared Expert + FP32 路由）LoRA，内置 12 条防遗忘锚点回放、过拟合早停与可选微型本地知识检索协同（Micro-RAG），支持 5–15 句知识点快速微调并一键导出 `.mm2lora` 或新的 `< 100 MB` 单文件 HTML。
+- **严格体积工程**：`Q8_0`/`Q4_0` 分组量化 + `.mm2b` 自定义二进制格式 + HTML-Safe Base122 + 超 95 MB 自动 `gzip`（浏览器原生 `DecompressionStream` 流式解压），连 145M 参数的 MoE 微调版也仅 **~82.71 MB**。
 
 ---
 
@@ -14,20 +15,27 @@
 
 所有版本共用同一套配置驱动的推理引擎、分词器、Worker 与前端 UI，仅通过 `--variant` 切换导出与打包：
 
-| 版本 | 模型架构 | 量化 | 传输编码与分片 | `.mm2b` 权重 | 最终 HTML 体积 | 数值对齐（vs HF FP32） |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **MiniMind2-Small 26M** | Dense `8L × 512D`, GQA `8/2`, Vocab `6400` | `Q8_0` | `raw` (Base64) · 18 片 | 27.48 MB | **36.97 MB** (`36,966,803 B`) | Cosine `0.999467` |
-| **MiniMind2 104M** | Dense `16L × 768D`, GQA `8/2`, Vocab `6400` | `Q4_0` | `raw` (Base64) · 38 片 | 58.63 MB | **78.50 MB** (`78,497,359 B`) | Cosine `0.974926` |
-| **MiniMind2-MoE 145M** | MoE `8L × 640D`, GQA `8/2`, `4E(Top2)+1S` | `Q4_0` | `gzip+base122` · 46 片 | 81.72 MB | **82.52 MB** (`82,518,977 B`) | — |
+| 版本 | 模型架构 | 量化 | 传输编码与分片 | `.mm2b` 权重 | 原版 HTML (`v1.0`) | 微调版 HTML (`*_ft`) | 数值对齐（vs Py Dequant） |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **MiniMind2-Small 26M** | Dense `8L × 512D`, GQA `8/2`, Vocab `6400` | `Q8_0` | `raw` (Base64) · 18 片 | 27.48 MB | 36.97 MB (`36,966,803 B`) | **37.16 MB** (`37,160,240 B`) | Cosine `1.00000000` |
+| **MiniMind2 104M** | Dense `16L × 768D`, GQA `8/2`, Vocab `6400` | `Q4_0` | `raw` (Base64) · 38 片 | 58.63 MB | 78.50 MB (`78,497,359 B`) | **78.69 MB** (`78,690,796 B`) | Cosine `>= 0.9999` |
+| **MiniMind2-MoE 145M** | MoE `8L × 640D`, GQA `8/2`, `4E(Top2)+1S` | `Q4_0` | `gzip+base122` · 46 片 | 81.72 MB | 82.52 MB (`82,518,977 B`) | **82.71 MB** (`82,712,414 B`) | Cosine `1.00000000` (路由 `8/8`) |
 
 > 以上 HTML 文件均通过 `< 100,000,000 B` 硬红线与零外部请求静态审计（构建产物已加入 `.gitignore`，推荐通过 GitHub Releases 分发）。
 
 ### 2. 完整的 Material Design 3 离线对话前端
 
-- **响应式 MD3 界面**：浅色 / 深色主题切换、水波纹交互、桌面端可折叠侧栏（Rail 模式）、移动端抽屉菜单。
+- **响应式 MD3 界面与动效**：浅色 / 深色主题切换、水波纹交互、标签页与列表入场动画、桌面端可折叠侧栏（Rail 模式）、移动端抽屉菜单；设置、微调与纠错弹窗防止点击外部误关闭。
 - **多会话本地管理**：新建对话、搜索过滤、置顶/取消置顶、重命名、删除（支持 Snackbar 撤销）、清空全部；对话与推理参数自动保存至浏览器 `localStorage`（兼容 `file://`）。
-- **流畅对话体验**：实时流式输出与随时中断、Markdown / GFM 表格 / 代码语法高亮与一键复制、消息编辑重发与重新生成、中文输入法防误触、回到底部按钮。
-- **可调推理参数与监控**：在设置面板中调整 `System Prompt`、`Temperature`、`Top-P`、`Repetition Penalty`、`Max Tokens`，输入框底部实时显示生成速度（`tokens/s`）与上下文用量。
+- **流畅对话体验**：实时流式输出与随时中断、每条回复下方常驻显示生成速度（`tokens/s`）、Markdown / GFM 表格 / 代码语法高亮与一键复制、消息编辑重发、重新生成与「纠错并加入微调」、中文输入法防误触、回到底部按钮。
+- **可调推理参数**：在设置面板中调整 `System Prompt`、`Temperature`、`Top-P`、`Repetition Penalty`、`Max Tokens` 以及是否显示「已参考本地知识」提示标签（默认关闭），输入框底部实时显示生成速度（`tokens/s`）与上下文用量。
+
+### 3. 离线微调与知识工作台（`*_ft.html`）
+
+- **样本与知识管理**：支持手动添加单条问答、批量粘贴 5–15 句纯知识点一键拆解多角度问答、导入 `.jsonl` / `.json` / `.txt`，以及从聊天记录一键纠错加入训练集。
+- **可选微型本地知识检索协同（Micro-RAG）**：默认提供开关与召回测试框；中文 bigram + 英文词元平滑 BM25 检索带严格相关性门控，无关日常提问返回 0 条（零污染）。
+- **浏览器缓存命名档案**：基于 `IndexedDB`（按模型签名隔离）管理多个微调档案，支持 `新建(未微调)`、`另存为`、`重命名`、`删除` 与下拉切换；训练完成自动保存到浏览器缓存而不自动下载文件。
+- **导入与导出**：支持 `.mm2lora` (`MM2L` v1) FP16 轻量权重文件导入/导出，以及**一键导出内嵌 LoRA 与知识库的微调版单文件 HTML**（Worker 原生 `CompressionStream('gzip')` + JS `encodeBase122`，导出后仍 `< 100 MB`）。
 
 ---
 
@@ -83,6 +91,15 @@ flowchart LR
 - **单一事实来源（UMD）**：`tokenizer.js` 与 `engine.js` 不使用 ESM `import/export`，而是采用 UMD 导出。`scripts/verify_alignment.py` 使用 Node.js 直接执行与浏览器**完全同一份源码**，与 Python HuggingFace 模型进行分词、流式解码、Base122 往返、MoE 路由与末位 logits 数值对齐校验。
 - **自动化离线门禁**：`scripts/build_html.py` 剔除不透明权重分片后对 HTML/CSS/JS 执行正则审计，拦截 `<script src>`、`<link href>`、`@import`、`url(http...)`、`fetch(`、`XMLHttpRequest`、`WebSocket`、`EventSource` 等外链与网络调用（仅豁免设置“关于”中带 `data-about-link="1"` 的纯文本被动超链接）。
 
+### 6. 零依赖内联 WASM SIMD128 与分级 QLoRA 微调
+
+- **纯 Python 生成 WASM SIMD128（`scripts/build_wasm_simd.py` → `src/wasm_simd.js`）**：无需 `clang`/`rustc`/`emcc`，直接输出 **7,984 B** `.wasm` 二进制（含 `Q8_0`/`Q4_0`/`F32` 前向、免转置反向及 4-token 批处理 `matmul4_*`）；单次算子校验最大误差 `<= 7.63e-6`，4-token Q4 批处理实测 **7.18×** 加速。
+- **分级 QLoRA 反向引擎（`src/trainer.js`）**：支持 `fast`（顶部 SiLU Bottleneck Adapter + `deltaFinalNorm` + 独立 `lmHead` LoRA）、`balanced`（冻结前缀特征缓存 + 最后 2–3 层 Attn & FFN/Shared Expert + FP32 路由 LoRA）、`full`（全层 QLoRA）三档模式；`scripts/verify_finetune.py` 与 PyTorch autograd 逐张量校验，26M（三档）/ 104M / MoE 145M 梯度余弦相似度全部达到 **`1.000000`**。
+- **低配端到端 10 句知识实测**（`balanced` 档，`rank=8`，60 步）：
+  - **26M**：Loss `2.395 → 0.002`｜缓存 `4.3s` + 训练 `14.5s`｜`.mm2lora` `397.0 KB`｜WASM Prefill **5.70×**
+  - **104M**：Loss `2.699 → 0.000`｜缓存 `25.8s` + 训练 `43.0s`｜`.mm2lora` `748.7 KB`｜WASM Prefill **4.25×**
+  - **MoE 145M**：Loss `2.499 → 0.000`｜缓存 `20.8s` + 训练 `56.6s`｜`.mm2lora` `477.5 KB`｜WASM Prefill **4.07×**
+
 ---
 
 ## 快速开始
@@ -101,20 +118,26 @@ flowchart LR
 #### 构建步骤
 
 ```powershell
-# 1. 下载模型、量化导出 .mm2b 与精简分词器（可选：26m | 104m | moe）
-python scripts/prepare_model.py --variant 26m
-python scripts/prepare_model.py --variant 104m
-python scripts/prepare_model.py --variant moe
+# 1. （可选）重新生成并自测内联 WASM SIMD128 内核（生成 src/wasm_simd.js）
+python -B scripts/build_wasm_simd.py
 
-# 2. （可选）运行 HF vs Node.js 分词、Base122 与前向 logits 对齐验证
-python scripts/verify_alignment.py --variant 26m
-python scripts/verify_alignment.py --variant 104m
-python scripts/verify_alignment.py --variant moe
+# 2. 下载模型、量化导出 .mm2b 与精简分词器（可选：26m | 104m | moe）
+python -B scripts/prepare_model.py --variant 26m
+python -B scripts/prepare_model.py --variant 104m
+python -B scripts/prepare_model.py --variant moe
 
-# 3. 打包为完全离线单文件 HTML（输出到 dist/ 并自动执行体积与离线审计）
-python scripts/build_html.py --variant 26m
-python scripts/build_html.py --variant 104m
-python scripts/build_html.py --variant moe
+# 3. （可选）运行 HF vs Node.js 推理对齐回归校验
+python -B scripts/verify_alignment.py --variant 26m
+python -B scripts/verify_alignment.py --variant 104m
+python -B scripts/verify_alignment.py --variant moe
+
+# 4. （可选）运行 PyTorch vs JS 梯度对齐、10 句知识端到端微调、RAG 与 HTML 校验
+python -B scripts/verify_finetune.py
+
+# 5. 打包为完全离线单文件微调版 HTML（输出 dist/*_ft.html 并自动执行体积与离线审计）
+python -B scripts/build_html.py --variant 26m
+python -B scripts/build_html.py --variant 104m
+python -B scripts/build_html.py --variant moe
 ```
 
 常用构建参数（`scripts/build_html.py`）：
@@ -128,18 +151,22 @@ python scripts/build_html.py --variant moe
 
 ```text
 OneFileLLM/
-├── AGENTS.md                        # 项目硬性约束与工程约定
 ├── docs/
 │   └── PROJECT_PLAN.md              # 详细方案设计、.mm2b 格式规范与验收记录
 ├── scripts/
+│   ├── build_wasm_simd.py           # 纯 Python 生成 7.98 KB WASM SIMD128 内核与自测
 │   ├── prepare_model.py             # 下载/读取权重、q8_0/q4_0 量化、导出 .mm2b 与精简分词器
 │   ├── build_html.py                # 单文件打包、Base122/Gzip 分片、体积报告与离线静态审计
-│   └── verify_alignment.py          # Python HF vs Node.js 分词、解码、路由与 logits 对齐校验
+│   ├── verify_alignment.py          # Python HF vs Node.js 分词、解码、路由与 logits 对齐校验
+│   └── verify_finetune.py           # 梯度对齐、10 句端到端微调、Micro-RAG、Base122 与 HTML 校验
 ├── src/
+│   ├── wasm_simd.js                 # 自动生成的内联 WASM SIMD128 算子与内存布局封装
 │   ├── tokenizer.js                 # 纯 JS Byte-Level BPE 编码 + 跨 token UTF-8 流式解码器
-│   ├── engine.js                    # 纯 JS 配置驱动 Llama/MoE 推理引擎（q8_0/q4_0 + KV Cache）
-│   ├── worker.js                    # Blob Web Worker：分块解码、流式解压、可中断推理循环
-│   └── template.html                # 纯原生 Material Design 3 响应式离线聊天 UI
+│   ├── engine.js                    # 纯 JS/WASM 配置驱动 Llama/MoE 推理引擎（含 LoRA 旁路与转置/批处理算子）
+│   ├── trainer.js                   # 分级 QLoRA 微调引擎（特征缓存、锚点回放、.mm2lora FP16 序列化）
+│   ├── rag.js                       # 微型本地知识检索协同（中文 bigram BM25 + 问答拆解）
+│   ├── worker.js                    # Blob Web Worker：分块解码、WASM 初始化、微调训练与 HTML/LoRA 导出
+│   └── template.html                # 纯原生 Material Design 3 响应式离线对话与微调工作台 UI
 ├── .gitignore                       # 排除 models/、build/、dist/ 与缓存目录
 └── README.md
 ```

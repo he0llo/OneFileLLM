@@ -48,14 +48,16 @@
     return table;
   }
 
-  function parseMM2B(arrayBuffer) {
+  function parseMM2B(arrayBuffer, byteOffset, byteLength) {
     if (!(arrayBuffer instanceof ArrayBuffer)) {
       throw new Error('parseMM2B expects an ArrayBuffer');
     }
-    if (arrayBuffer.byteLength < 16) {
-      throw new Error('Invalid .mm2b file: smaller than 16 bytes');
+    var baseOff = byteOffset | 0;
+    var totalLen = byteLength !== undefined ? (byteLength | 0) : (arrayBuffer.byteLength - baseOff);
+    if (baseOff < 0 || totalLen < 16 || baseOff + totalLen > arrayBuffer.byteLength) {
+      throw new Error('Invalid .mm2b file slice: offset=' + baseOff + ' len=' + totalLen);
     }
-    var view = new DataView(arrayBuffer);
+    var view = new DataView(arrayBuffer, baseOff, totalLen);
     var magic =
       String.fromCharCode(view.getUint8(0)) +
       String.fromCharCode(view.getUint8(1)) +
@@ -70,14 +72,14 @@
     }
     var headerLen = view.getUint32(8, true);
     var headerEnd = 16 + headerLen;
-    if (headerEnd > arrayBuffer.byteLength) {
+    if (headerEnd > totalLen) {
       throw new Error('Corrupt .mm2b header length: ' + headerLen);
     }
 
     var decoder = new TextDecoder('utf-8');
-    var headerBytes = new Uint8Array(arrayBuffer, 16, headerLen);
+    var headerBytes = new Uint8Array(arrayBuffer, baseOff + 16, headerLen);
     var header = JSON.parse(decoder.decode(headerBytes));
-    var payloadStart = (headerEnd + 3) & ~3;
+    var payloadStart = baseOff + ((headerEnd + 3) & ~3);
 
     var tensorMap = Object.create(null);
     var tensors = header.tensors || [];
@@ -86,33 +88,39 @@
       if (t.dtype === 'f32') {
         var fRows = t.shape.length === 2 ? t.shape[0] : 1;
         var fCols = t.shape.length === 2 ? t.shape[1] : t.shape[0];
+        var fOff = payloadStart + t.offset;
         tensorMap[t.name] = {
           name: t.name,
           dtype: 'f32',
           shape: t.shape,
           rows: fRows,
           cols: fCols,
-          data: new Float32Array(arrayBuffer, payloadStart + t.offset, t.nbytes >>> 2)
+          dataByteOffset: fOff,
+          data: new Float32Array(arrayBuffer, fOff, t.nbytes >>> 2)
         };
       } else if (t.dtype === 'f16') {
         var hRows = t.shape.length === 2 ? t.shape[0] : 1;
         var hCols = t.shape.length === 2 ? t.shape[1] : t.shape[0];
+        var hOff = payloadStart + t.offset;
         tensorMap[t.name] = {
           name: t.name,
           dtype: 'f16',
           shape: t.shape,
           rows: hRows,
           cols: hCols,
-          data: new Uint16Array(arrayBuffer, payloadStart + t.offset, t.nbytes >>> 1)
+          dataByteOffset: hOff,
+          data: new Uint16Array(arrayBuffer, hOff, t.nbytes >>> 1)
         };
       } else if (t.dtype === 'q8_0' || t.dtype === 'q4_0') {
         var rows = t.shape[0];
         var cols = t.shape[1];
         var groupSize = t.group_size || header.group_size || 32;
-        var scales = new Uint16Array(arrayBuffer, payloadStart + t.scales_offset, t.scales_bytes >>> 1);
+        var sOff = payloadStart + t.scales_offset;
+        var dOff = payloadStart + t.data_offset;
+        var scales = new Uint16Array(arrayBuffer, sOff, t.scales_bytes >>> 1);
         var quants = t.dtype === 'q8_0'
-          ? new Int8Array(arrayBuffer, payloadStart + t.data_offset, t.data_bytes)
-          : new Uint8Array(arrayBuffer, payloadStart + t.data_offset, t.data_bytes);
+          ? new Int8Array(arrayBuffer, dOff, t.data_bytes)
+          : new Uint8Array(arrayBuffer, dOff, t.data_bytes);
         tensorMap[t.name] = {
           name: t.name,
           dtype: t.dtype,
@@ -121,6 +129,8 @@
           cols: cols,
           groupSize: groupSize,
           blocksPerRow: cols / groupSize,
+          scalesByteOffset: sOff,
+          dataByteOffset: dOff,
           scales: scales,
           quants: quants
         };
@@ -138,10 +148,13 @@
 
   function MiniMindEngine(arrayBuffer, options) {
     var opts = options || {};
-    var parsed = parseMM2B(arrayBuffer);
+    var byteOffset = opts.byteOffset | 0;
+    var byteLength = opts.byteLength !== undefined ? (opts.byteLength | 0) : (arrayBuffer.byteLength - byteOffset);
+    var parsed = parseMM2B(arrayBuffer, byteOffset, byteLength);
     var cfg = parsed.config;
     var tensors = parsed.tensors;
 
+    this.rawWeightBytes = new Uint8Array(arrayBuffer, byteOffset, byteLength);
     this.fp16 = buildFp16Table();
     this.header = parsed.header;
     this.modelName = parsed.header.model_name || 'MiniMind2';
@@ -149,6 +162,29 @@
     this.paramLabel = parsed.header.param_label || '';
     this.quantType = parsed.header.quant_type;
     this.config = cfg;
+    this.lora = null;
+    this._loraTmp = new Float32Array(64);
+    this._topTmp = null;
+
+    // Optional zero-copy WASM SIMD128 backend
+    this.wasmReady = false;
+    this.wasmMemory = null;
+    this.wasmKernels = null;
+    this.wasmFp16Ptr = 0;
+    this.wasmXPtr = 0x40000;
+    this.wasmOutPtr = 0x60000;
+    this.wasmDyPtr = 0x80000;
+    this.wasmScratchFloats = 0x20000 >>> 2; // 32768 floats per scratch region
+    if (opts.wasmMemory && opts.wasmKernels && opts.wasmMemory.buffer === arrayBuffer && byteOffset >= 0x100000) {
+      var fp16View = new Float32Array(opts.wasmMemory.buffer, 0, 65536);
+      fp16View.set(this.fp16);
+      this.wasmMemory = opts.wasmMemory;
+      this.wasmKernels = opts.wasmKernels;
+      this.wasmX = new Float32Array(opts.wasmMemory.buffer, this.wasmXPtr, this.wasmScratchFloats);
+      this.wasmOut = new Float32Array(opts.wasmMemory.buffer, this.wasmOutPtr, this.wasmScratchFloats);
+      this.wasmDy = new Float32Array(opts.wasmMemory.buffer, this.wasmDyPtr, this.wasmScratchFloats);
+      this.wasmReady = true;
+    }
 
     // Fully config-driven dimensions (no hardcoded 26M constants).
     this.hiddenSize = cfg.hidden_size;
@@ -319,6 +355,28 @@
     this.invSqrtHeadDim = 1.0 / Math.sqrt(this.headDim);
   }
 
+  MiniMindEngine.prototype.getModelSignature = function () {
+    var base =
+      this.numLayers + 'L_' +
+      this.hiddenSize + 'D_' +
+      this.numHeads + 'H_' +
+      this.numKvHeads + 'KV_' +
+      this.intermediateSize + 'I_' +
+      this.vocabSize + 'V';
+    if (this.useMoe) {
+      return base + '_MOE' + this.nRoutedExperts + 'E' + this.numExpertsPerTok + 'K' + this.nSharedExperts + 'S';
+    }
+    return base + '_DENSE';
+  };
+
+  MiniMindEngine.prototype.setLoRA = function (adapter) {
+    if (adapter && adapter.modelSig && adapter.modelSig !== this.getModelSignature()) {
+      throw new Error('LoRA 模型签名不匹配: expected ' + this.getModelSignature() + ', got ' + adapter.modelSig);
+    }
+    this.lora = adapter || null;
+    this.resetCache();
+  };
+
   MiniMindEngine.prototype.getMeta = function () {
     var paramLabel = this.paramLabel;
     if (!paramLabel && this.paramCount > 0) {
@@ -331,6 +389,8 @@
       quantType: this.quantType,
       groupSize: this.header.group_size || 32,
       maxContextLen: this.maxContextLen,
+      wasmSimd: !!this.wasmReady,
+      modelSig: this.getModelSignature(),
       config: this.config
     };
   };
@@ -389,7 +449,66 @@
     }
   };
 
-  MiniMindEngine.prototype.rmsNorm = function (out, x, normTensor) {
+  MiniMindEngine.prototype.applyLoraAdd = function (out, x, pair, scaleMult) {
+    if (!pair) return;
+    var r = pair.r;
+    var inDim = pair.inDim;
+    var outDim = pair.outDim;
+    var A = pair.A;
+    var B = pair.B;
+    var scale = pair.scale * scaleMult;
+    if (scale === 0) return;
+    if (this._loraTmp.length < r) {
+      this._loraTmp = new Float32Array(r);
+    }
+    var tmp = this._loraTmp;
+    for (var k = 0; k < r; k++) {
+      var aOff = k * inDim;
+      var s = 0.0;
+      for (var j = 0; j < inDim; j++) {
+        s += A[aOff + j] * x[j];
+      }
+      tmp[k] = s * scale;
+    }
+    for (var i = 0; i < outDim; i++) {
+      var bOff = i * r;
+      var sum = 0.0;
+      for (var m = 0; m < r; m++) {
+        sum += B[bOff + m] * tmp[m];
+      }
+      out[i] += sum;
+    }
+  };
+
+  MiniMindEngine.prototype.applyTopAdapterAdd = function (x, topAdapter, scaleMult) {
+    if (!topAdapter || scaleMult === 0) return;
+    var r = topAdapter.r;
+    var dim = topAdapter.dim;
+    var A = topAdapter.A;
+    var B = topAdapter.B;
+    if (!this._topTmp || this._topTmp.length < r) {
+      this._topTmp = new Float32Array(r);
+    }
+    var tmp = this._topTmp;
+    for (var k = 0; k < r; k++) {
+      var aOff = k * dim;
+      var u = 0.0;
+      for (var j = 0; j < dim; j++) {
+        u += A[aOff + j] * x[j];
+      }
+      tmp[k] = (u / (1.0 + Math.exp(-u))) * scaleMult;
+    }
+    for (var i = 0; i < dim; i++) {
+      var bOff = i * r;
+      var s = 0.0;
+      for (var m = 0; m < r; m++) {
+        s += B[bOff + m] * tmp[m];
+      }
+      x[i] += s;
+    }
+  };
+
+  MiniMindEngine.prototype.rmsNorm = function (out, x, normTensor, deltaW, scaleMult) {
     var w = normTensor.data;
     var n = x.length;
     var ss = 0.0;
@@ -398,8 +517,14 @@
       ss += xi * xi;
     }
     var invRms = 1.0 / Math.sqrt(ss / n + this.rmsNormEps);
-    for (var j = 0; j < n; j++) {
-      out[j] = x[j] * invRms * w[j];
+    if (deltaW && scaleMult) {
+      for (var j = 0; j < n; j++) {
+        out[j] = x[j] * invRms * (w[j] + scaleMult * deltaW[j]);
+      }
+    } else {
+      for (var j2 = 0; j2 < n; j2++) {
+        out[j2] = x[j2] * invRms * w[j2];
+      }
     }
   };
 
@@ -428,6 +553,18 @@
     var rows = tensor.rows;
     var cols = tensor.cols;
     var gs = tensor.groupSize;
+    if (this.wasmReady && gs === 32 && (cols & 31) === 0 && cols <= this.wasmScratchFloats && rows <= this.wasmScratchFloats) {
+      this.wasmX.set(x.length === cols ? x : x.subarray(0, cols));
+      this.wasmKernels.matvec_q8(
+        this.wasmOutPtr, this.wasmXPtr, tensor.dataByteOffset, tensor.scalesByteOffset, this.wasmFp16Ptr, rows, cols
+      );
+      if (out.length === rows) {
+        out.set(this.wasmOut.subarray(0, rows));
+      } else {
+        for (var wr = 0; wr < rows; wr++) out[wr] = this.wasmOut[wr];
+      }
+      return;
+    }
     var bpr = tensor.blocksPerRow;
     var scales = tensor.scales;
     var quants = tensor.quants;
@@ -507,6 +644,18 @@
     var rows = tensor.rows;
     var cols = tensor.cols;
     var gs = tensor.groupSize;
+    if (this.wasmReady && gs === 32 && (cols & 31) === 0 && cols <= this.wasmScratchFloats && rows <= this.wasmScratchFloats) {
+      this.wasmX.set(x.length === cols ? x : x.subarray(0, cols));
+      this.wasmKernels.matvec_q4(
+        this.wasmOutPtr, this.wasmXPtr, tensor.dataByteOffset, tensor.scalesByteOffset, this.wasmFp16Ptr, rows, cols
+      );
+      if (out.length === rows) {
+        out.set(this.wasmOut.subarray(0, rows));
+      } else {
+        for (var wr = 0; wr < rows; wr++) out[wr] = this.wasmOut[wr];
+      }
+      return;
+    }
     var bpr = tensor.blocksPerRow;
     var scales = tensor.scales;
     var quants = tensor.quants;
@@ -608,6 +757,16 @@
   MiniMindEngine.prototype.matvecF32 = function (out, x, tensor) {
     var rows = tensor.rows;
     var cols = tensor.cols;
+    if (this.wasmReady && tensor.dataByteOffset >= 0 && cols <= this.wasmScratchFloats && rows <= this.wasmScratchFloats) {
+      this.wasmX.set(x.length === cols ? x : x.subarray(0, cols));
+      this.wasmKernels.matvec_f32(this.wasmOutPtr, this.wasmXPtr, tensor.dataByteOffset, rows, cols);
+      if (out.length === rows) {
+        out.set(this.wasmOut.subarray(0, rows));
+      } else {
+        for (var wr = 0; wr < rows; wr++) out[wr] = this.wasmOut[wr];
+      }
+      return;
+    }
     var data = tensor.data;
     for (var r = 0; r < rows; r++) {
       var off = r * cols;
@@ -648,16 +807,284 @@
     }
   };
 
-  MiniMindEngine.prototype.swiglu = function (out, x, expert, inter) {
+  MiniMindEngine.prototype.matvecT = function (dx, dy, tensor) {
+    var rows = tensor.rows;
+    var cols = tensor.cols;
+    var gs = tensor.groupSize || 32;
+    if (this.wasmReady && cols <= this.wasmScratchFloats && rows <= this.wasmScratchFloats) {
+      if ((tensor.dtype === 'q8_0' || tensor.dtype === 'q4_0') && gs === 32 && (cols & 31) === 0) {
+        this.wasmDy.set(dy.length === rows ? dy : dy.subarray(0, rows));
+        if (tensor.dtype === 'q8_0') {
+          this.wasmKernels.matvec_t_q8(
+            this.wasmXPtr, this.wasmDyPtr, tensor.dataByteOffset, tensor.scalesByteOffset, this.wasmFp16Ptr, rows, cols
+          );
+        } else {
+          this.wasmKernels.matvec_t_q4(
+            this.wasmXPtr, this.wasmDyPtr, tensor.dataByteOffset, tensor.scalesByteOffset, this.wasmFp16Ptr, rows, cols
+          );
+        }
+        dx.set(this.wasmX.subarray(0, cols));
+        return;
+      } else if (tensor.dtype === 'f32' && tensor.dataByteOffset >= 0) {
+        this.wasmDy.set(dy.length === rows ? dy : dy.subarray(0, rows));
+        this.wasmKernels.matvec_t_f32(this.wasmXPtr, this.wasmDyPtr, tensor.dataByteOffset, rows, cols);
+        dx.set(this.wasmX.subarray(0, cols));
+        return;
+      }
+    }
+
+    dx.fill(0, 0, cols);
+    var fp16 = this.fp16;
+    if (tensor.dtype === 'q8_0') {
+      var bpr = tensor.blocksPerRow;
+      var scales = tensor.scales;
+      var quants = tensor.quants;
+      for (var r = 0; r < rows; r++) {
+        var d = dy[r];
+        if (d === 0) continue;
+        var sRow = r * bpr;
+        var qOff = r * cols;
+        var cBase = 0;
+        for (var g = 0; g < bpr; g++) {
+          var ds = d * fp16[scales[sRow + g]];
+          for (var j = 0; j < gs; j++) {
+            dx[cBase + j] += quants[qOff + j] * ds;
+          }
+          qOff += gs;
+          cBase += gs;
+        }
+      }
+    } else if (tensor.dtype === 'q4_0') {
+      var bpr4 = tensor.blocksPerRow;
+      var scales4 = tensor.scales;
+      var quants4 = tensor.quants;
+      var halfCols = cols >>> 1;
+      var halfGs = gs >>> 1;
+      for (var r4 = 0; r4 < rows; r4++) {
+        var d4 = dy[r4];
+        if (d4 === 0) continue;
+        var sRow4 = r4 * bpr4;
+        var pOff = r4 * halfCols;
+        var cBase4 = 0;
+        for (var g4 = 0; g4 < bpr4; g4++) {
+          var ds4 = d4 * fp16[scales4[sRow4 + g4]];
+          for (var k = 0; k < halfGs; k++) {
+            var bt = quants4[pOff + k];
+            var ci = cBase4 + (k << 1);
+            dx[ci] += ((bt & 0x0f) - 8) * ds4;
+            dx[ci + 1] += ((bt >>> 4) - 8) * ds4;
+          }
+          pOff += halfGs;
+          cBase4 += gs;
+        }
+      }
+    } else if (tensor.dtype === 'f32') {
+      var fData = tensor.data;
+      for (var rf = 0; rf < rows; rf++) {
+        var df = dy[rf];
+        if (df === 0) continue;
+        var fOff = rf * cols;
+        for (var cf = 0; cf < cols; cf++) {
+          dx[cf] += fData[fOff + cf] * df;
+        }
+      }
+    } else if (tensor.dtype === 'f16') {
+      var hData = tensor.data;
+      for (var rh = 0; rh < rows; rh++) {
+        var dh = dy[rh];
+        if (dh === 0) continue;
+        var hOff = rh * cols;
+        for (var ch = 0; ch < cols; ch++) {
+          dx[ch] += fp16[hData[hOff + ch]] * dh;
+        }
+      }
+    } else {
+      throw new Error('Unsupported matvecT dtype: ' + tensor.dtype);
+    }
+  };
+
+  MiniMindEngine.prototype.matmulBatch = function (outFlat, xFlat, batchN, tensor) {
+    var rows = tensor.rows;
+    var cols = tensor.cols;
+    var gs = tensor.groupSize || 32;
+    var useWasm4 =
+      this.wasmReady &&
+      (tensor.dtype === 'q8_0' || tensor.dtype === 'q4_0') &&
+      gs === 32 &&
+      (cols & 31) === 0 &&
+      cols * 4 <= this.wasmScratchFloats &&
+      rows * 4 <= this.wasmScratchFloats;
+
+    var t = 0;
+    if (useWasm4) {
+      var isQ4 = tensor.dtype === 'q4_0';
+      var fn4 = isQ4 ? this.wasmKernels.matmul4_q4 : this.wasmKernels.matmul4_q8;
+      while (t + 4 <= batchN) {
+        this.wasmX.set(xFlat.subarray(t * cols, (t + 4) * cols));
+        fn4(
+          this.wasmOutPtr, this.wasmXPtr, tensor.dataByteOffset, tensor.scalesByteOffset, this.wasmFp16Ptr, rows, cols
+        );
+        outFlat.set(this.wasmOut.subarray(0, 4 * rows), t * rows);
+        t += 4;
+      }
+    } else if ((tensor.dtype === 'q8_0' || tensor.dtype === 'q4_0') && gs === 32) {
+      // Pure JS 4-token unpacked batch fallback
+      var fp16 = this.fp16;
+      var bpr = tensor.blocksPerRow;
+      var scales = tensor.scales;
+      var quants = tensor.quants;
+      var isQ4Js = tensor.dtype === 'q4_0';
+      var halfCols = cols >>> 1;
+      while (t + 4 <= batchN) {
+        var xb0 = t * cols, xb1 = xb0 + cols, xb2 = xb1 + cols, xb3 = xb2 + cols;
+        var ob0 = t * rows, ob1 = ob0 + rows, ob2 = ob1 + rows, ob3 = ob2 + rows;
+        for (var r = 0; r < rows; r++) {
+          var s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
+          var sRow = r * bpr;
+          var qOff = isQ4Js ? r * halfCols : r * cols;
+          var cBase = 0;
+          for (var g = 0; g < bpr; g++) {
+            var sc = fp16[scales[sRow + g]];
+            var a0 = 0.0, a1 = 0.0, a2 = 0.0, a3 = 0.0;
+            if (isQ4Js) {
+              for (var k = 0; k < 16; k++) {
+                var bt = quants[qOff + k];
+                var we = (bt & 0x0f) - 8;
+                var wo = (bt >>> 4) - 8;
+                var ci = cBase + (k << 1);
+                a0 += we * xFlat[xb0 + ci] + wo * xFlat[xb0 + ci + 1];
+                a1 += we * xFlat[xb1 + ci] + wo * xFlat[xb1 + ci + 1];
+                a2 += we * xFlat[xb2 + ci] + wo * xFlat[xb2 + ci + 1];
+                a3 += we * xFlat[xb3 + ci] + wo * xFlat[xb3 + ci + 1];
+              }
+              qOff += 16;
+            } else {
+              for (var j = 0; j < 32; j++) {
+                var w = quants[qOff + j];
+                var cj = cBase + j;
+                a0 += w * xFlat[xb0 + cj];
+                a1 += w * xFlat[xb1 + cj];
+                a2 += w * xFlat[xb2 + cj];
+                a3 += w * xFlat[xb3 + cj];
+              }
+              qOff += 32;
+            }
+            s0 += a0 * sc;
+            s1 += a1 * sc;
+            s2 += a2 * sc;
+            s3 += a3 * sc;
+            cBase += 32;
+          }
+          outFlat[ob0 + r] = s0;
+          outFlat[ob1 + r] = s1;
+          outFlat[ob2 + r] = s2;
+          outFlat[ob3 + r] = s3;
+        }
+        t += 4;
+      }
+    }
+    while (t < batchN) {
+      this.matvec(outFlat.subarray(t * rows, (t + 1) * rows), xFlat.subarray(t * cols, (t + 1) * cols), tensor);
+      t++;
+    }
+  };
+
+  MiniMindEngine.prototype.matmulBatchT = function (dxFlat, dyFlat, batchN, tensor) {
+    var rows = tensor.rows;
+    var cols = tensor.cols;
+    var gs = tensor.groupSize || 32;
+    var useWasm4 =
+      this.wasmReady &&
+      (tensor.dtype === 'q8_0' || tensor.dtype === 'q4_0') &&
+      gs === 32 &&
+      (cols & 31) === 0 &&
+      cols * 4 <= this.wasmScratchFloats &&
+      rows * 4 <= this.wasmScratchFloats;
+
+    var t = 0;
+    if (useWasm4) {
+      var isQ4 = tensor.dtype === 'q4_0';
+      var fn4T = isQ4 ? this.wasmKernels.matmul4_t_q4 : this.wasmKernels.matmul4_t_q8;
+      while (t + 4 <= batchN) {
+        this.wasmDy.set(dyFlat.subarray(t * rows, (t + 4) * rows));
+        fn4T(
+          this.wasmXPtr, this.wasmDyPtr, tensor.dataByteOffset, tensor.scalesByteOffset, this.wasmFp16Ptr, rows, cols
+        );
+        dxFlat.set(this.wasmX.subarray(0, 4 * cols), t * cols);
+        t += 4;
+      }
+    } else if ((tensor.dtype === 'q8_0' || tensor.dtype === 'q4_0') && gs === 32) {
+      var fp16 = this.fp16;
+      var bpr = tensor.blocksPerRow;
+      var scales = tensor.scales;
+      var quants = tensor.quants;
+      var isQ4Js = tensor.dtype === 'q4_0';
+      var halfCols = cols >>> 1;
+      while (t + 4 <= batchN) {
+        var xb0 = t * cols, xb1 = xb0 + cols, xb2 = xb1 + cols, xb3 = xb2 + cols;
+        var yb0 = t * rows, yb1 = yb0 + rows, yb2 = yb1 + rows, yb3 = yb2 + rows;
+        dxFlat.fill(0, xb0, xb0 + 4 * cols);
+        for (var r = 0; r < rows; r++) {
+          var d0 = dyFlat[yb0 + r], d1 = dyFlat[yb1 + r], d2 = dyFlat[yb2 + r], d3 = dyFlat[yb3 + r];
+          if (d0 === 0 && d1 === 0 && d2 === 0 && d3 === 0) continue;
+          var sRow = r * bpr;
+          var qOff = isQ4Js ? r * halfCols : r * cols;
+          var cBase = 0;
+          for (var g = 0; g < bpr; g++) {
+            var sc = fp16[scales[sRow + g]];
+            var s0 = d0 * sc, s1 = d1 * sc, s2 = d2 * sc, s3 = d3 * sc;
+            if (isQ4Js) {
+              for (var k = 0; k < 16; k++) {
+                var bt = quants[qOff + k];
+                var we = (bt & 0x0f) - 8;
+                var wo = (bt >>> 4) - 8;
+                var ci = cBase + (k << 1);
+                dxFlat[xb0 + ci] += we * s0; dxFlat[xb0 + ci + 1] += wo * s0;
+                dxFlat[xb1 + ci] += we * s1; dxFlat[xb1 + ci + 1] += wo * s1;
+                dxFlat[xb2 + ci] += we * s2; dxFlat[xb2 + ci + 1] += wo * s2;
+                dxFlat[xb3 + ci] += we * s3; dxFlat[xb3 + ci + 1] += wo * s3;
+              }
+              qOff += 16;
+            } else {
+              for (var j = 0; j < 32; j++) {
+                var w = quants[qOff + j];
+                var cj = cBase + j;
+                dxFlat[xb0 + cj] += w * s0;
+                dxFlat[xb1 + cj] += w * s1;
+                dxFlat[xb2 + cj] += w * s2;
+                dxFlat[xb3 + cj] += w * s3;
+              }
+              qOff += 32;
+            }
+            cBase += 32;
+          }
+        }
+        t += 4;
+      }
+    }
+    while (t < batchN) {
+      this.matvecT(dxFlat.subarray(t * cols, (t + 1) * cols), dyFlat.subarray(t * rows, (t + 1) * rows), tensor);
+      t++;
+    }
+  };
+
+  MiniMindEngine.prototype.swiglu = function (out, x, expert, inter, loraExp, scaleMult) {
     var hb = this.hb;
     var hb2 = this.hb2;
     this.matvec(hb, x, expert.wGate);
     this.matvec(hb2, x, expert.wUp);
+    if (loraExp && scaleMult) {
+      if (loraExp.wGate) this.applyLoraAdd(hb, x, loraExp.wGate, scaleMult);
+      if (loraExp.wUp) this.applyLoraAdd(hb2, x, loraExp.wUp, scaleMult);
+    }
     for (var im = 0; im < inter; im++) {
       var g = hb[im];
       hb[im] = (g / (1.0 + Math.exp(-g))) * hb2[im];
     }
     this.matvec(out, hb, expert.wDown);
+    if (loraExp && scaleMult && loraExp.wDown) {
+      this.applyLoraAdd(out, hb, loraExp.wDown, scaleMult);
+    }
   };
 
   MiniMindEngine.prototype.getLastRouting = function () {
@@ -677,11 +1104,7 @@
     return layers;
   };
 
-  MiniMindEngine.prototype.forwardToken = function (tokenId, pos, computeLogits) {
-    if (pos < 0 || pos >= this.maxContextLen) {
-      throw new Error('Position out of range: ' + pos + ' (max ' + this.maxContextLen + ')');
-    }
-    var wantLogits = computeLogits !== false;
+  MiniMindEngine.prototype._forwardLayer = function (l, pos, activeLora, loraScale) {
     var hidden = this.hiddenSize;
     var numHeads = this.numHeads;
     var headDim = this.headDim;
@@ -704,183 +1127,245 @@
     var vCache = this.vCache;
     var layerStride = this.maxContextLen * kvDim;
 
-    this.embedLookup(tokenId, x);
+    var layer = this.layers[l];
+    var lOff = l * layerStride;
+    var lLora = (activeLora && l >= activeLora.startLayer && activeLora.layers) ? activeLora.layers[l] : null;
 
-    for (var l = 0; l < this.numLayers; l++) {
-      var layer = this.layers[l];
-      var lOff = l * layerStride;
+    // Attention pre-norm
+    this.rmsNorm(xb, x, layer.inputNorm);
 
-      // Attention pre-norm
-      this.rmsNorm(xb, x, layer.inputNorm);
+    // Q, K, V projections
+    this.matvec(q, xb, layer.wq);
+    this.matvec(k, xb, layer.wk);
+    this.matvec(v, xb, layer.wv);
+    if (lLora) {
+      if (lLora.wq) this.applyLoraAdd(q, xb, lLora.wq, loraScale);
+      if (lLora.wk) this.applyLoraAdd(k, xb, lLora.wk, loraScale);
+      if (lLora.wv) this.applyLoraAdd(v, xb, lLora.wv, loraScale);
+    }
 
-      // Q, K, V projections
-      this.matvec(q, xb, layer.wq);
-      this.matvec(k, xb, layer.wk);
-      this.matvec(v, xb, layer.wv);
+    // Half-split RoPE on Q and K
+    this.applyRope(q, numHeads, pos);
+    this.applyRope(k, this.numKvHeads, pos);
 
-      // Half-split RoPE on Q and K
-      this.applyRope(q, numHeads, pos);
-      this.applyRope(k, this.numKvHeads, pos);
+    // Save K and V into cache at position pos
+    var kvPosOff = lOff + pos * kvDim;
+    kCache.set(k, kvPosOff);
+    vCache.set(v, kvPosOff);
 
-      // Save K and V into cache at position pos
-      var kvPosOff = lOff + pos * kvDim;
-      kCache.set(k, kvPosOff);
-      vCache.set(v, kvPosOff);
+    // Grouped-Query Attention (contiguous head groups matching HF repeat_kv)
+    for (var h = 0; h < numHeads; h++) {
+      var qOff = h * headDim;
+      var kvHead = Math.floor(h / kvMul);
+      var kvHeadOff = kvHead * headDim;
 
-      // Grouped-Query Attention (contiguous head groups matching HF repeat_kv)
-      for (var h = 0; h < numHeads; h++) {
-        var qOff = h * headDim;
-        var kvHead = Math.floor(h / kvMul);
-        var kvHeadOff = kvHead * headDim;
-
-        var maxScore = -Infinity;
-        for (var t = 0; t <= pos; t++) {
-          var kOff = lOff + t * kvDim + kvHeadOff;
-          var score = 0.0;
-          for (var d = 0; d < headDim; d++) {
-            score += q[qOff + d] * kCache[kOff + d];
-          }
-          score *= invScale;
-          att[t] = score;
-          if (score > maxScore) maxScore = score;
+      var maxScore = -Infinity;
+      for (var t = 0; t <= pos; t++) {
+        var kOff = lOff + t * kvDim + kvHeadOff;
+        var score = 0.0;
+        for (var d = 0; d < headDim; d++) {
+          score += q[qOff + d] * kCache[kOff + d];
         }
-
-        // Stable softmax
-        var expSum = 0.0;
-        for (var ts = 0; ts <= pos; ts++) {
-          var e = Math.exp(att[ts] - maxScore);
-          att[ts] = e;
-          expSum += e;
-        }
-        var invSum = 1.0 / expSum;
-
-        // Weighted sum of V
-        for (var dv = 0; dv < headDim; dv++) {
-          qOut[qOff + dv] = 0.0;
-        }
-        for (var tv = 0; tv <= pos; tv++) {
-          var a = att[tv] * invSum;
-          var vOff = lOff + tv * kvDim + kvHeadOff;
-          for (var dw = 0; dw < headDim; dw++) {
-            qOut[qOff + dw] += a * vCache[vOff + dw];
-          }
-        }
+        score *= invScale;
+        att[t] = score;
+        if (score > maxScore) maxScore = score;
       }
 
-      // Output projection + residual
-      this.matvec(xb2, qOut, layer.wo);
-      for (var ir = 0; ir < hidden; ir++) {
-        x[ir] += xb2[ir];
+      // Stable softmax
+      var expSum = 0.0;
+      for (var ts = 0; ts <= pos; ts++) {
+        var e = Math.exp(att[ts] - maxScore);
+        att[ts] = e;
+        expSum += e;
       }
+      var invSum = 1.0 / expSum;
 
-      // MLP pre-norm + Dense SwiGLU or MoE FFN
-      this.rmsNorm(xb, x, layer.postNorm);
-      if (!this.useMoe) {
-        this.matvec(hb, xb, layer.wGate);
-        this.matvec(hb2, xb, layer.wUp);
-        for (var im = 0; im < inter; im++) {
-          var g = hb[im];
-          hb[im] = (g / (1.0 + Math.exp(-g))) * hb2[im];
-        }
-        this.matvec(xb2, hb, layer.wDown);
-        for (var ir2 = 0; ir2 < hidden; ir2++) {
-          x[ir2] += xb2[ir2];
-        }
-      } else {
-        var nExp = this.nRoutedExperts;
-        var topK = this.numExpertsPerTok;
-        var moeInter = this.moeIntermediateSize;
-        var rLogits = this.routerLogits;
-        var rScores = this.routerScores;
-        var rUsed = this.routerUsed;
-        var tIdx = this.topkIdx;
-        var tW = this.topkWeight;
-        var moeOut = this.moeOut;
-
-        // 1. Router gate logits
-        this.matvec(rLogits, xb, layer.moeGate);
-
-        // 2. Scoring function (softmax / sigmoid)
-        if (this.scoringFunc === 'softmax') {
-          var maxR = -Infinity;
-          for (var re = 0; re < nExp; re++) {
-            if (rLogits[re] > maxR) maxR = rLogits[re];
-          }
-          var sumR = 0.0;
-          for (var re2 = 0; re2 < nExp; re2++) {
-            var ev = Math.exp(rLogits[re2] - maxR);
-            rScores[re2] = ev;
-            sumR += ev;
-          }
-          var invR = 1.0 / sumR;
-          for (var re3 = 0; re3 < nExp; re3++) {
-            rScores[re3] *= invR;
-          }
-        } else {
-          for (var rs = 0; rs < nExp; rs++) {
-            rScores[rs] = 1.0 / (1.0 + Math.exp(-rLogits[rs]));
-          }
-        }
-
-        // 3. Top-K expert selection (zero-allocation linear scan)
-        rUsed.fill(0);
-        var wSum = 0.0;
-        for (var kk = 0; kk < topK; kk++) {
-          var bestE = -1;
-          var bestS = -Infinity;
-          for (var ec = 0; ec < nExp; ec++) {
-            if (!rUsed[ec] && rScores[ec] > bestS) {
-              bestS = rScores[ec];
-              bestE = ec;
-            }
-          }
-          rUsed[bestE] = 1;
-          tIdx[kk] = bestE;
-          tW[kk] = bestS;
-          wSum += bestS;
-        }
-        if (topK > 1 && this.normTopkProb) {
-          var invWSum = 1.0 / (wSum + 1e-20);
-          for (var kn = 0; kn < topK; kn++) {
-            tW[kn] *= invWSum;
-          }
-        }
-
-        // Record routing decision for alignment verification
-        var rSaveOff = l * topK;
-        for (var ks = 0; ks < topK; ks++) {
-          this.lastTopkIdx[rSaveOff + ks] = tIdx[ks];
-          this.lastTopkWeight[rSaveOff + ks] = tW[ks];
-        }
-
-        // 4. Execute ONLY the selected Top-K routed experts and accumulate weighted outputs
-        moeOut.fill(0);
-        for (var ke = 0; ke < topK; ke++) {
-          var expWeight = tW[ke];
-          this.swiglu(xb2, xb, layer.experts[tIdx[ke]], moeInter);
-          for (var io = 0; io < hidden; io++) {
-            moeOut[io] += expWeight * xb2[io];
-          }
-        }
-
-        // 5. Add shared expert(s) output if present
-        for (var sh = 0; sh < this.nSharedExperts; sh++) {
-          this.swiglu(xb2, xb, layer.sharedExperts[sh], moeInter);
-          for (var is = 0; is < hidden; is++) {
-            moeOut[is] += xb2[is];
-          }
-        }
-
-        for (var irm = 0; irm < hidden; irm++) {
-          x[irm] += moeOut[irm];
+      // Weighted sum of V
+      for (var dv = 0; dv < headDim; dv++) {
+        qOut[qOff + dv] = 0.0;
+      }
+      for (var tv = 0; tv <= pos; tv++) {
+        var a = att[tv] * invSum;
+        var vOff = lOff + tv * kvDim + kvHeadOff;
+        for (var dw = 0; dw < headDim; dw++) {
+          qOut[qOff + dw] += a * vCache[vOff + dw];
         }
       }
     }
 
+    // Output projection + residual
+    this.matvec(xb2, qOut, layer.wo);
+    if (lLora && lLora.wo) {
+      this.applyLoraAdd(xb2, qOut, lLora.wo, loraScale);
+    }
+    for (var ir = 0; ir < hidden; ir++) {
+      x[ir] += xb2[ir];
+    }
+
+    // MLP pre-norm + Dense SwiGLU or MoE FFN
+    this.rmsNorm(xb, x, layer.postNorm);
+    if (!this.useMoe) {
+      this.matvec(hb, xb, layer.wGate);
+      this.matvec(hb2, xb, layer.wUp);
+      if (lLora) {
+        if (lLora.wGate) this.applyLoraAdd(hb, xb, lLora.wGate, loraScale);
+        if (lLora.wUp) this.applyLoraAdd(hb2, xb, lLora.wUp, loraScale);
+      }
+      for (var im = 0; im < inter; im++) {
+        var g = hb[im];
+        hb[im] = (g / (1.0 + Math.exp(-g))) * hb2[im];
+      }
+      this.matvec(xb2, hb, layer.wDown);
+      if (lLora && lLora.wDown) {
+        this.applyLoraAdd(xb2, hb, lLora.wDown, loraScale);
+      }
+      for (var ir2 = 0; ir2 < hidden; ir2++) {
+        x[ir2] += xb2[ir2];
+      }
+    } else {
+      var nExp = this.nRoutedExperts;
+      var topK = this.numExpertsPerTok;
+      var moeInter = this.moeIntermediateSize;
+      var rLogits = this.routerLogits;
+      var rScores = this.routerScores;
+      var rUsed = this.routerUsed;
+      var tIdx = this.topkIdx;
+      var tW = this.topkWeight;
+      var moeOut = this.moeOut;
+
+      // 1. Router gate logits
+      this.matvec(rLogits, xb, layer.moeGate);
+      if (lLora && lLora.deltaRouter) {
+        var dR = lLora.deltaRouter;
+        for (var drE = 0; drE < nExp; drE++) {
+          var drOff = drE * hidden;
+          var drSum = 0.0;
+          for (var drC = 0; drC < hidden; drC++) {
+            drSum += dR[drOff + drC] * xb[drC];
+          }
+          rLogits[drE] += loraScale * drSum;
+        }
+      }
+
+      // 2. Scoring function (softmax / sigmoid)
+      if (this.scoringFunc === 'softmax') {
+        var maxR = -Infinity;
+        for (var re = 0; re < nExp; re++) {
+          if (rLogits[re] > maxR) maxR = rLogits[re];
+        }
+        var sumR = 0.0;
+        for (var re2 = 0; re2 < nExp; re2++) {
+          var ev = Math.exp(rLogits[re2] - maxR);
+          rScores[re2] = ev;
+          sumR += ev;
+        }
+        var invR = 1.0 / sumR;
+        for (var re3 = 0; re3 < nExp; re3++) {
+          rScores[re3] *= invR;
+        }
+      } else {
+        for (var rs = 0; rs < nExp; rs++) {
+          rScores[rs] = 1.0 / (1.0 + Math.exp(-rLogits[rs]));
+        }
+      }
+
+      // 3. Top-K expert selection (zero-allocation linear scan)
+      rUsed.fill(0);
+      var wSum = 0.0;
+      for (var kk = 0; kk < topK; kk++) {
+        var bestE = -1;
+        var bestS = -Infinity;
+        for (var ec = 0; ec < nExp; ec++) {
+          if (!rUsed[ec] && rScores[ec] > bestS) {
+            bestS = rScores[ec];
+            bestE = ec;
+          }
+        }
+        rUsed[bestE] = 1;
+        tIdx[kk] = bestE;
+        tW[kk] = bestS;
+        wSum += bestS;
+      }
+      if (topK > 1 && this.normTopkProb) {
+        var invWSum = 1.0 / (wSum + 1e-20);
+        for (var kn = 0; kn < topK; kn++) {
+          tW[kn] *= invWSum;
+        }
+      }
+
+      // Record routing decision for alignment verification
+      var rSaveOff = l * topK;
+      for (var ks = 0; ks < topK; ks++) {
+        this.lastTopkIdx[rSaveOff + ks] = tIdx[ks];
+        this.lastTopkWeight[rSaveOff + ks] = tW[ks];
+      }
+
+      // 4. Execute ONLY the selected Top-K routed experts and accumulate weighted outputs
+      moeOut.fill(0);
+      for (var ke = 0; ke < topK; ke++) {
+        var expWeight = tW[ke];
+        this.swiglu(xb2, xb, layer.experts[tIdx[ke]], moeInter, null, 0);
+        for (var io = 0; io < hidden; io++) {
+          moeOut[io] += expWeight * xb2[io];
+        }
+      }
+
+      // 5. Add shared expert(s) output if present (shared0 supports LoRA)
+      for (var sh = 0; sh < this.nSharedExperts; sh++) {
+        var shLora = (sh === 0 && lLora && lLora.shared0) ? lLora.shared0 : null;
+        this.swiglu(xb2, xb, layer.sharedExperts[sh], moeInter, shLora, loraScale);
+        for (var is = 0; is < hidden; is++) {
+          moeOut[is] += xb2[is];
+        }
+      }
+
+      for (var irm = 0; irm < hidden; irm++) {
+        x[irm] += moeOut[irm];
+      }
+    }
+  };
+
+  MiniMindEngine.prototype.forwardToLayer = function (tokenId, pos, stopLayer, outBuf) {
+    if (pos < 0 || pos >= this.maxContextLen) {
+      throw new Error('Position out of range: ' + pos + ' (max ' + this.maxContextLen + ')');
+    }
+    var limit = Math.max(0, Math.min(this.numLayers, stopLayer | 0));
+    this.embedLookup(tokenId, this.x);
+    for (var l = 0; l < limit; l++) {
+      this._forwardLayer(l, pos, null, 0);
+    }
+    if (outBuf) {
+      outBuf.set(this.x);
+      return outBuf;
+    }
+    return this.x;
+  };
+
+  MiniMindEngine.prototype.forwardToken = function (tokenId, pos, computeLogits) {
+    if (pos < 0 || pos >= this.maxContextLen) {
+      throw new Error('Position out of range: ' + pos + ' (max ' + this.maxContextLen + ')');
+    }
+    var wantLogits = computeLogits !== false;
+    var activeLora = (this.lora && this.lora.enabled && this.lora.scaleMultiplier > 0) ? this.lora : null;
+    var loraScale = activeLora ? activeLora.scaleMultiplier : 0;
+
+    this.embedLookup(tokenId, this.x);
+    for (var l = 0; l < this.numLayers; l++) {
+      this._forwardLayer(l, pos, activeLora, loraScale);
+    }
+
+    if (activeLora && activeLora.topAdapter) {
+      this.applyTopAdapterAdd(this.x, activeLora.topAdapter, loraScale);
+    }
+
     if (!wantLogits) return null;
 
-    this.rmsNorm(xb, x, this.finalNorm);
-    this.matvec(this.logits, xb, this.lmHead);
+    var deltaNorm = (activeLora && activeLora.deltaFinalNorm) ? activeLora.deltaFinalNorm : null;
+    this.rmsNorm(this.xb, this.x, this.finalNorm, deltaNorm, loraScale);
+    this.matvec(this.logits, this.xb, this.lmHead);
+    if (activeLora && activeLora.lmHead) {
+      this.applyLoraAdd(this.logits, this.xb, activeLora.lmHead, loraScale);
+    }
     return this.logits;
   };
 

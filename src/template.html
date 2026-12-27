@@ -254,6 +254,8 @@ svg.icon-fill { fill: currentColor; stroke: none; }
    ===================================================================== */
 .md-icon-btn {
   width: 40px; height: 40px;
+  padding: 0;
+  line-height: 0;
   border-radius: var(--md-sys-shape-corner-full);
   display: inline-flex; align-items: center; justify-content: center;
   color: var(--md-sys-color-on-surface-variant);
@@ -263,7 +265,7 @@ svg.icon-fill { fill: currentColor; stroke: none; }
               transform var(--md-dur-short4) var(--md-easing-emphasized);
 }
 .md-icon-btn.is-sm { width: 32px; height: 32px; }
-.md-icon-btn.is-sm svg.icon { width: 17px; height: 17px; }
+.md-icon-btn.is-sm svg.icon { width: 16px; height: 16px; display: block; }
 .md-icon-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 
 .md-btn {
@@ -891,7 +893,7 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
 
 /* Message Action Bars */
 .msg-actions {
-  display: flex; align-items: center; gap: 2px;
+  display: flex; align-items: center; gap: 4px;
   opacity: 0;
   transition: opacity var(--md-dur-short4) var(--md-easing-standard);
 }
@@ -1363,7 +1365,7 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
   color: var(--md-sys-color-inverse-on-surface);
   box-shadow: var(--md-sys-elevation-3);
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  font-size: 14px; z-index: 150;
+  font-size: 14px; z-index: 160;
   opacity: 0; pointer-events: none;
   transform: translate(-50%, 16px) scale(0.96);
   transition: opacity var(--md-dur-short4) var(--md-easing-emphasized-accelerate),
@@ -1381,6 +1383,390 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
   padding: 6px 10px;
   border-radius: var(--md-sys-shape-corner-xs);
   white-space: nowrap;
+}
+
+/* Dialog stacking so child confirm/input/teach modals appear above studio */
+#teachDialogBackdrop { z-index: 135; }
+#mdDialogBackdrop { z-index: 140; }
+
+/* Per-message generation speed readout */
+.msg-speed-meta {
+  font-size: 11.5px;
+  font-family: var(--md-ref-typeface-mono);
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.78;
+  margin-top: 4px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.msg-speed-meta:empty {
+  display: none;
+}
+
+/* =====================================================================
+   Fine-Tuning & Knowledge Studio UI
+   ===================================================================== */
+@keyframes md-studio-panel-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.studio-trigger-btn svg.icon {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.studio-profile-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: var(--md-sys-shape-corner-md);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+}
+.studio-profile-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+.studio-profile-select {
+  flex: 1;
+  min-width: 160px;
+  padding: 5px 8px;
+  border-radius: var(--md-sys-shape-corner-sm);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: inherit;
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color var(--md-dur-short3) var(--md-easing-standard),
+              box-shadow var(--md-dur-short3) var(--md-easing-standard);
+}
+.studio-profile-select:focus {
+  border-color: var(--md-sys-color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+}
+.rag-hit-badge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 9px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--md-sys-color-primary);
+  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+}
+.md-dialog.is-studio {
+  width: min(760px, 100%);
+  max-height: min(88vh, 840px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  padding: 20px 22px 16px;
+}
+#studioDialogBackdrop .progress-fill {
+  transition: width var(--md-dur-medium1) var(--md-easing-emphasized);
+}
+.studio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.studio-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--md-sys-shape-corner-md);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 50%, transparent);
+}
+.studio-tab {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: var(--md-sys-shape-corner-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+  transition: background-color var(--md-dur-short4) var(--md-easing-emphasized),
+              color var(--md-dur-short4) var(--md-easing-standard),
+              transform var(--md-dur-short3) var(--md-easing-emphasized);
+}
+.studio-tab:active {
+  transform: scale(0.98);
+}
+.studio-tab.is-active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+.studio-body {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 4px;
+}
+.studio-panel {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+.studio-panel.is-active {
+  display: flex;
+  animation: md-studio-panel-in var(--md-dur-medium1) var(--md-easing-emphasized-decelerate) both;
+}
+.studio-card {
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-corner-md);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color var(--md-dur-short4) var(--md-easing-standard),
+              background-color var(--md-dur-short4) var(--md-easing-standard);
+}
+.studio-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.studio-textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  padding: 9px 11px;
+  border-radius: var(--md-sys-shape-corner-sm);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  outline: none;
+  transition: border-color var(--md-dur-short3) var(--md-easing-standard),
+              box-shadow var(--md-dur-short3) var(--md-easing-standard);
+}
+.studio-input {
+  flex: 1;
+  min-width: 140px;
+  padding: 8px 10px;
+  border-radius: var(--md-sys-shape-corner-sm);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--md-dur-short3) var(--md-easing-standard),
+              box-shadow var(--md-dur-short3) var(--md-easing-standard);
+}
+.studio-textarea:focus,
+.studio-input:focus {
+  border-color: var(--md-sys-color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+}
+.studio-btn-sm {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+  cursor: pointer;
+  transition: background-color var(--md-dur-short3) var(--md-easing-standard),
+              border-color var(--md-dur-short3) var(--md-easing-standard),
+              box-shadow var(--md-dur-short3) var(--md-easing-emphasized),
+              transform var(--md-dur-short3) var(--md-easing-emphasized);
+}
+@media (hover: hover) {
+  .studio-btn-sm:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--md-sys-elevation-1);
+  }
+}
+.studio-btn-sm:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.studio-btn-sm.is-primary {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  border-color: transparent;
+}
+.studio-btn-sm.is-tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+}
+.studio-btn-sm.is-danger {
+  color: var(--md-sys-color-error);
+  border-color: color-mix(in srgb, var(--md-sys-color-error) 45%, transparent);
+}
+.studio-btn-sm:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.qa-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--md-sys-shape-corner-sm);
+  background: var(--md-sys-color-surface);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 50%, transparent);
+  font-size: 12.5px;
+  animation: md-msg-enter var(--md-dur-short4) var(--md-easing-emphasized-decelerate) both;
+  transition: border-color var(--md-dur-short3) var(--md-easing-standard),
+              background-color var(--md-dur-short3) var(--md-easing-standard);
+}
+@media (hover: hover) {
+  .qa-item:hover {
+    border-color: color-mix(in srgb, var(--md-sys-color-primary) 40%, var(--md-sys-color-outline-variant));
+    background: color-mix(in srgb, var(--md-sys-color-primary) 4%, var(--md-sys-color-surface));
+  }
+}
+.qa-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.qa-q {
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+  word-break: break-word;
+}
+.qa-a {
+  color: var(--md-sys-color-on-surface-variant);
+  word-break: break-word;
+}
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .mode-grid { grid-template-columns: 1fr; }
+}
+.mode-card {
+  padding: 10px 12px;
+  border-radius: var(--md-sys-shape-corner-md);
+  border: 1.5px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color var(--md-dur-short4) var(--md-easing-emphasized),
+              background-color var(--md-dur-short4) var(--md-easing-emphasized),
+              box-shadow var(--md-dur-short4) var(--md-easing-emphasized),
+              transform var(--md-dur-short3) var(--md-easing-emphasized);
+}
+@media (hover: hover) {
+  .mode-card:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--md-sys-elevation-1);
+  }
+}
+.mode-card:active {
+  transform: scale(0.98);
+}
+.mode-card.is-selected {
+  border-color: var(--md-sys-color-primary);
+  background: color-mix(in srgb, var(--md-sys-color-primary) 9%, var(--md-sys-color-surface));
+}
+.mode-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+.mode-card-desc {
+  font-size: 11.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.4;
+}
+.studio-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .studio-metrics { grid-template-columns: repeat(2, 1fr); }
+}
+.metric-box {
+  padding: 8px 10px;
+  border-radius: var(--md-sys-shape-corner-sm);
+  background: var(--md-sys-color-surface);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+}
+.metric-label {
+  font-size: 11px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.metric-val {
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: var(--md-ref-typeface-mono);
+  color: var(--md-sys-color-on-surface);
+}
+.loss-chart-wrap {
+  width: 100%;
+  height: 130px;
+  border-radius: var(--md-sys-shape-corner-sm);
+  background: var(--md-sys-color-surface);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+  padding: 6px;
+}
+.studio-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+  user-select: none;
+}
+.studio-switch input {
+  accent-color: var(--md-sys-color-primary);
+  width: 15px;
+  height: 15px;
+}
+.rag-test-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 /* Reduced Motion Accessibility */
@@ -1451,6 +1837,9 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
       <div class="top-bar-right">
         <button class="md-icon-btn top-new-btn" id="topNewChatBtn" data-ripple aria-label="新建对话" title="新对话">
           <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="md-icon-btn studio-trigger-btn" id="studioBtn" data-ripple aria-label="微调与知识工作台" title="微调与知识工作台">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 2.5l2.6 6.9L21.5 12l-6.9 2.6L12 21.5l-2.6-6.9L2.5 12l6.9-2.6z"/></svg>
         </button>
         <button class="md-icon-btn" id="settingsBtn" data-ripple aria-label="推理参数设置" title="推理参数设置">
           <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -1570,7 +1959,7 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
     <h2 class="md-dialog-title" id="dialogTitle">对话框</h2>
     <p class="md-dialog-desc" id="dialogDesc"></p>
     <div class="md-outlined-field" id="dialogInputWrap" style="display:none;">
-      <label for="dialogInput">对话标题</label>
+      <label for="dialogInput" id="dialogInputLabel">对话标题</label>
       <input type="text" id="dialogInput" maxlength="80" autocomplete="off" />
     </div>
     <div class="md-dialog-actions">
@@ -1610,6 +1999,12 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
         <input id="optMaxTok" type="range" min="32" max="1024" step="32" value="256" />
       </div>
     </div>
+    <div style="margin-top:2px;">
+      <label class="studio-switch">
+        <input type="checkbox" id="optShowRagHint" />
+        <span>对话中显示「已参考本地知识」提示标签</span>
+      </label>
+    </div>
     <div class="settings-divider"></div>
     <div class="settings-section-title">关于</div>
     <div class="settings-about-card">
@@ -1630,6 +2025,211 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
   </div>
 </div>
 
+<!-- MD3 Fine-Tuning & Knowledge Studio Dialog -->
+<div class="md-dialog-backdrop" id="studioDialogBackdrop" aria-hidden="true">
+  <div class="md-dialog is-studio" role="dialog" aria-modal="true" aria-labelledby="studioDialogTitle">
+    <div class="studio-header">
+      <h2 class="md-dialog-title" id="studioDialogTitle" style="margin:0;">微调与知识工作台</h2>
+      <button class="md-icon-btn is-sm" id="studioCloseBtn" data-ripple type="button" aria-label="关闭">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="studio-profile-bar">
+      <span class="studio-profile-label">缓存档案</span>
+      <select class="studio-profile-select" id="ftProfileSelect" aria-label="选择浏览器缓存微调档案"></select>
+      <button class="studio-btn-sm is-tonal" data-ripple id="ftNewUntunedBtn" type="button" title="新建一个未微调的空白档案">新建(未微调)</button>
+      <button class="studio-btn-sm" data-ripple id="ftSaveAsProfileBtn" type="button" title="将当前状态另存为新档案">另存为</button>
+      <button class="studio-btn-sm" data-ripple id="ftRenameProfileBtn" type="button">重命名</button>
+      <button class="studio-btn-sm is-danger" data-ripple id="ftDeleteProfileBtn" type="button">删除</button>
+    </div>
+
+    <div class="studio-tabs" role="tablist">
+      <button class="studio-tab is-active" data-ripple type="button" data-studio-tab="data">1. 知识与样本</button>
+      <button class="studio-tab" data-ripple type="button" data-studio-tab="train">2. 微调训练</button>
+      <button class="studio-tab" data-ripple type="button" data-studio-tab="export">3. 导入与导出</button>
+    </div>
+
+    <div class="studio-body">
+      <!-- Tab 1: Data & Knowledge -->
+      <div class="studio-panel is-active" data-studio-panel="data">
+        <div class="studio-card">
+          <div class="studio-card-title">
+            <span>手动添加单条问答样本（别删原来训练过的语料）</span>
+            <span id="ftSampleCount" style="font-weight:400;color:var(--md-sys-color-on-surface-variant);">0 条问答 · 0 条检索知识</span>
+          </div>
+          <div class="studio-row">
+            <input class="studio-input" id="ftAddQ" type="text" placeholder="问题 / 用户提问" />
+          </div>
+          <div class="studio-row">
+            <input class="studio-input" id="ftAddA" type="text" placeholder="理想回答（支持灵活套用知识）" />
+            <button class="studio-btn-sm is-primary" data-ripple id="ftAddQABtn" type="button">添加</button>
+          </div>
+          <div class="qa-list" id="ftQaList"></div>
+        </div>
+
+        <div class="studio-card">
+          <div class="studio-card-title">
+            <span>批量粘贴 5–15 句知识点（自动拆解多角度问答）</span>
+            <button class="studio-btn-sm is-tonal" data-ripple id="ftLoadExampleBtn" type="button">填入示例</button>
+          </div>
+          <textarea class="studio-textarea" id="ftRawFactsInput" placeholder="每行一句知识点，例如：&#10;星海计划是2026年启动的离线太空农业研究项目。&#10;星海计划核心舱位于海南文昌，采用全封闭水培循环系统。&#10;星海计划的第一阶段目标是连续90天实现生菜与番茄自给。"></textarea>
+          <div class="studio-row" style="justify-content:space-between;">
+            <div class="studio-row">
+              <button class="studio-btn-sm is-primary" data-ripple id="ftExpandFactsBtn" type="button">一键生成多角度问答 &amp; 加入知识库</button>
+              <button class="studio-btn-sm" data-ripple id="ftImportFileBtn" type="button">导入 .jsonl / .json / .txt</button>
+              <input type="file" id="ftFileInput" accept=".jsonl,.json,.txt" style="display:none;" />
+            </div>
+            <button class="studio-btn-sm is-danger" data-ripple id="ftClearDataBtn" type="button">清空</button>
+          </div>
+        </div>
+
+        <div class="studio-card">
+          <div class="studio-card-title">
+            <label class="studio-switch">
+              <input type="checkbox" id="ftRagEnabledChk" />
+              <span>启用微型本地知识检索协同（Micro-RAG，推荐）</span>
+            </label>
+          </div>
+          <div style="font-size:12px;color:var(--md-sys-color-on-surface-variant);line-height:1.45;">
+            微调负责让模型适应领域语气与问答习惯，微型本地检索在提问时精准召回相关事实并注入上下文（无关日常对话零触发、零污染）。
+          </div>
+          <div class="studio-row">
+            <input class="studio-input" id="ftRagTestInput" type="text" placeholder="输入测试提问查看召回命中结果..." />
+            <button class="studio-btn-sm" data-ripple id="ftRagTestBtn" type="button">测试召回</button>
+          </div>
+          <div class="rag-test-results" id="ftRagTestResults"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Training -->
+      <div class="studio-panel" data-studio-panel="train">
+        <div class="mode-grid" id="ftModeGrid">
+          <button type="button" class="mode-card" data-ripple data-ft-mode="fast">
+            <div class="mode-card-title">极速微调</div>
+            <div class="mode-card-desc">冻结全部主体层，训练顶部 Adapter + Norm + 输出头 LoRA。秒级完成。</div>
+          </button>
+          <button type="button" class="mode-card is-selected" data-ripple data-ft-mode="balanced">
+            <div class="mode-card-title">均衡微调（推荐）</div>
+            <div class="mode-card-desc">特征缓存 + 最后 2–3 层 Attn &amp; FFN/Shared LoRA。低配机高效又防遗忘。</div>
+          </button>
+          <button type="button" class="mode-card" data-ripple data-ft-mode="full">
+            <div class="mode-card-title">全层深度微调</div>
+            <div class="mode-card-desc">全部层 QLoRA（26M 轻松跑，104M/MoE 耗时较长，建议短序列）。</div>
+          </button>
+        </div>
+
+        <div class="studio-card">
+          <div class="settings-grid">
+            <div class="slider-field">
+              <label for="ftRank"><span>LoRA Rank</span><span class="slider-val" id="ftRankVal">8</span></label>
+              <select id="ftRank" class="studio-input" style="padding:6px 8px;">
+                <option value="4">4（极省内存）</option>
+                <option value="8" selected>8（推荐）</option>
+                <option value="16">16（高容量）</option>
+              </select>
+            </div>
+            <div class="slider-field">
+              <label for="ftEpochs"><span>Epochs</span><span class="slider-val" id="ftEpochsVal">12</span></label>
+              <input id="ftEpochs" type="range" min="3" max="30" step="1" value="12" />
+            </div>
+            <div class="slider-field">
+              <label for="ftLr"><span>Learning Rate</span><span class="slider-val" id="ftLrVal">0.0015</span></label>
+              <input id="ftLr" type="range" min="0.0002" max="0.006" step="0.0001" value="0.0015" />
+            </div>
+            <div class="slider-field">
+              <label for="ftMaxSeq"><span>Max Seq Len</span><span class="slider-val" id="ftMaxSeqVal">128</span></label>
+              <input id="ftMaxSeq" type="range" min="64" max="256" step="16" value="128" />
+            </div>
+          </div>
+          <div class="studio-row" style="gap:16px;">
+            <label class="studio-switch"><input type="checkbox" id="ftTrainFfnChk" checked /><span>微调 FFN / Shared Expert</span></label>
+            <label class="studio-switch"><input type="checkbox" id="ftTrainHeadChk" checked /><span>微调输出头 LoRA</span></label>
+            <label class="studio-switch"><input type="checkbox" id="ftAnchorChk" checked /><span>防遗忘锚点回放</span></label>
+            <label class="studio-switch"><input type="checkbox" id="ftEarlyStopChk" checked /><span>过拟合早停</span></label>
+          </div>
+          <div id="ftEstimateLine" style="font-size:12px;color:var(--md-sys-color-on-surface-variant);"></div>
+        </div>
+
+        <div class="studio-card">
+          <div class="studio-row">
+            <input class="studio-input" id="ftSaveNameInput" type="text" maxlength="40" placeholder="训练后保存到浏览器缓存的名称（留空则自动更新当前状态）" />
+          </div>
+          <div class="studio-row" style="justify-content:space-between;">
+            <div class="studio-row">
+              <button class="studio-btn-sm is-primary" data-ripple id="ftStartTrainBtn" type="button">开始微调</button>
+              <button class="studio-btn-sm is-danger" data-ripple id="ftStopTrainBtn" type="button" disabled>停止并保留</button>
+            </div>
+            <span id="ftTrainStatusText" style="font-size:12.5px;color:var(--md-sys-color-on-surface-variant);">就绪</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="ftProgressFill"></div>
+          </div>
+          <div class="studio-metrics">
+            <div class="metric-box"><div class="metric-label">阶段 / 步数</div><div class="metric-val" id="ftMetStep">0 / 0</div></div>
+            <div class="metric-box"><div class="metric-label">当前 Loss</div><div class="metric-val" id="ftMetLoss">--</div></div>
+            <div class="metric-box"><div class="metric-label">学习率 LR</div><div class="metric-val" id="ftMetLr">--</div></div>
+            <div class="metric-box"><div class="metric-label">耗时</div><div class="metric-val" id="ftMetTime">0.0s</div></div>
+          </div>
+          <div class="loss-chart-wrap">
+            <svg id="ftLossSvg" viewBox="0 0 640 116" width="100%" height="100%" preserveAspectRatio="none">
+              <line x1="0" y1="108" x2="640" y2="108" stroke="currentColor" stroke-opacity="0.15" />
+              <line x1="0" y1="54" x2="640" y2="54" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="4 4" />
+              <polyline id="ftLossLine" fill="none" stroke="var(--md-sys-color-primary)" stroke-width="2.2" points="" />
+              <text id="ftLossHint" x="320" y="60" text-anchor="middle" fill="currentColor" opacity="0.45" font-size="12">点击「开始微调」后实时显示 Loss 曲线</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Import & Export -->
+      <div class="studio-panel" data-studio-panel="export">
+        <div class="studio-card">
+          <div class="studio-card-title"><span>微调权重导入与导出（.mm2lora）</span></div>
+          <div class="studio-row">
+            <button class="studio-btn-sm is-primary" data-ripple id="ftExportLoraBtn" type="button" disabled>导出 .mm2lora 文件</button>
+            <button class="studio-btn-sm" data-ripple id="ftImportLoraBtn" type="button">导入 .mm2lora 文件</button>
+            <input type="file" id="ftLoraFileInput" accept=".mm2lora" style="display:none;" />
+          </div>
+        </div>
+
+        <div class="studio-card">
+          <div class="studio-card-title"><span>一键导出微调版单文件 HTML（自动 gzip + Base122，&lt; 100 MB）</span></div>
+          <div style="font-size:12px;color:var(--md-sys-color-on-surface-variant);line-height:1.45;">
+            导出后的全新离线 HTML 会把当前 LoRA 权重与本地知识库一起内嵌，断网双击即可直接体验微调后模型。
+          </div>
+          <div class="studio-row">
+            <button class="studio-btn-sm is-primary" data-ripple id="ftExportHtmlBtn" type="button">导出微调版单文件 HTML</button>
+            <span id="ftExportStatus" style="font-size:12px;color:var(--md-sys-color-on-surface-variant);"></span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="ftExportProgressFill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MD3 Teach / Add to Fine-Tune Dialog -->
+<div class="md-dialog-backdrop" id="teachDialogBackdrop" aria-hidden="true">
+  <div class="md-dialog is-wide" role="dialog" aria-modal="true" aria-labelledby="teachDialogTitle">
+    <h2 class="md-dialog-title" id="teachDialogTitle">纠错并加入微调 / 知识库</h2>
+    <div class="md-outlined-field">
+      <label for="teachQInput">用户提问</label>
+      <textarea id="teachQInput" style="min-height:60px;"></textarea>
+    </div>
+    <div class="md-outlined-field">
+      <label for="teachAInput">理想回复</label>
+      <textarea id="teachAInput" style="min-height:90px;"></textarea>
+    </div>
+    <div class="md-dialog-actions">
+      <button class="md-btn md-btn-text" id="teachCancelBtn" data-ripple type="button">取消</button>
+      <button class="md-btn md-btn-filled" id="teachSaveBtn" data-ripple type="button">加入训练集与知识库</button>
+    </div>
+  </div>
+</div>
+
 <!-- MD3 Snackbar -->
 <div class="md-snackbar" id="mdSnackbar" role="status" aria-live="polite">
   <span id="snackbarText"></span>
@@ -1637,8 +2237,11 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
 </div>
 
 <!-- Embedded self-contained assets (zero external requests) -->
+<script id="mm2-rag-code"><!--__RAG_CODE__--></script>
 <script id="mm2-worker-code" type="text/plain"><!--__WORKER_CODE__--></script>
 <script id="mm2-tokenizer-json" type="application/json"><!--__TOKENIZER_JSON__--></script>
+<script id="mm2-preset-lora" type="text/plain"><!--__PRESET_LORA__--></script>
+<script id="mm2-preset-rag" type="application/json"><!--__PRESET_RAG__--></script>
 <div id="mm2-weights-container" data-bytes="__WEIGHTS_BYTES__" data-compressed-bytes="__COMPRESSED_BYTES__" data-encoding="__WEIGHTS_ENCODING__" style="display:none"><!--__WEIGHTS_CHUNKS__--></div>
 
 <script>
@@ -1654,7 +2257,8 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
     temperature: 0.7,
     topP: 0.9,
     repetitionPenalty: 1.1,
-    maxTokens: 256
+    maxTokens: 256,
+    showRagHint: false
   };
   let maxContextLen = __MAX_CTX__;
   let modelDisplayName = (document.getElementById('brandName')?.textContent || '').trim() || 'MiniMind2';
@@ -1664,11 +2268,12 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
     chat: '<svg class="icon" viewBox="0 0 24 24"><path d="M21 11.5a8.3 8.3 0 0 1-8.5 8c-1.3 0-2.6-.3-3.7-.9L3 20l1.4-4.7A7.9 7.9 0 0 1 3.5 11.5a8.3 8.3 0 0 1 8.5-8 8.6 8.6 0 0 1 9 8z"/></svg>',
     pin: '<svg class="icon" viewBox="0 0 24 24"><path d="M15 4l5 5-3 1-4 4-1 5-4-4-5 5 5-5-4-4 5-1 4-4z"/></svg>',
     more: '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="18.5" r="1.2" fill="currentColor"/></svg>',
-    copy: '<svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-    check: '<svg class="icon" viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>',
-    edit: '<svg class="icon" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></svg>',
-    regen: '<svg class="icon" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0 1.4 4.5M20 4v7h-7"/></svg>',
+    copy: '<svg class="icon" viewBox="0 0 24 24"><rect x="9.5" y="9.5" width="10.5" height="10.5" rx="2"/><path d="M6.5 14.5H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6.5a2 2 0 0 1 2 2v.5"/></svg>',
+    check: '<svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    edit: '<svg class="icon" viewBox="0 0 24 24"><path d="M4.5 19.5h3.8L19 8.8a2 2 0 0 0-2.8-2.8L5.5 16.7v2.8z"/></svg>',
+    regen: '<svg class="icon" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9"/><path d="M19.5 4.5V9H15"/></svg>',
     think: '<svg class="icon" viewBox="0 0 24 24"><path d="M9.5 19h5M10 22h4M12 2a6 6 0 0 0-3.8 10.6c.8.7 1.3 1.7 1.3 2.8V16h5v-.6c0-1.1.5-2.1 1.3-2.8A6 6 0 0 0 12 2z"/></svg>',
+    teach: '<svg class="icon" viewBox="0 0 24 24"><path d="M12 4l2.2 5.8L20 12l-5.8 2.2L12 20l-2.2-5.8L4 12l5.8-2.2z"/></svg>',
     chevron: '<svg class="icon think-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
     send: '<path d="M12 19V5M6 11l6-6 6 6"/>',
     stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" stroke="none"/>'
@@ -1683,15 +2288,56 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
   let editingMsgId = null;
   let isComposing = false;
 
-  // Offline Worker Runtime State
+  // Offline Worker & Fine-Tuning Runtime State
   let worker = null;
   let modelReady = false;
+  let modelMeta = null;
+  let modelSig = '';
+  let wasmSimdActive = false;
   let reqCounter = 0;
   let weightsContainer = null;
+  let pendingChunks = [];
   let totalWeightBytes = 0;
   let weightsEncoding = 'raw';
   let pendingRenderRaf = null;
   let pendingRenderMsg = null;
+
+  // Clean asset snapshots retained for single-file fine-tuned HTML export
+  let savedWorkerCode = '';
+  let savedTokenizerText = '';
+  let savedRagCode = '';
+  let savedHtmlMeta = null;
+  let cleanExportTemplate = '';
+  let exportState = null;
+
+  // Fine-tuning & Micro-RAG state
+  let ftTraining = false;
+  let ftLoraSummary = null;
+  let ftLastLoraBytes = null;
+  let ftLossHistory = [];
+  let ftPendingExportMode = null; // 'download' | 'html'
+  let ftQaSamples = [];
+  let ftRagEntries = [];
+  let ftRagEnabled = true;
+  let ftSelectedMode = 'balanced';
+  let ftPresetLoaded = false;
+
+  const currentFileName = (() => {
+    try {
+      const p = String(window.location.pathname || '');
+      const seg = p.split('/').pop() || 'index.html';
+      return decodeURIComponent(seg) || 'index.html';
+    } catch (_) {
+      return 'index.html';
+    }
+  })();
+
+  const FT_DB_NAME = 'mm2_ft_store_v2';
+  const FT_DB_STORE = 'profiles';
+  const FT_ACTIVE_KEY_PREFIX = 'mm2_ft_active_v2_';
+  const FT_DATA_KEY_PREFIX = 'mm2_ft_data_v1_';
+  let ftProfiles = [];
+  let ftActiveProfileId = null;
 
   /* =================================================================
      DOM References
@@ -1731,6 +2377,66 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
     captionModel: document.getElementById('captionModel'),
     statSpeed: document.getElementById('statSpeed'),
     statCtx: document.getElementById('statCtx'),
+    studioBtn: document.getElementById('studioBtn'),
+    studioDialogBackdrop: document.getElementById('studioDialogBackdrop'),
+    studioCloseBtn: document.getElementById('studioCloseBtn'),
+    ftProfileSelect: document.getElementById('ftProfileSelect'),
+    ftNewUntunedBtn: document.getElementById('ftNewUntunedBtn'),
+    ftSaveAsProfileBtn: document.getElementById('ftSaveAsProfileBtn'),
+    ftRenameProfileBtn: document.getElementById('ftRenameProfileBtn'),
+    ftDeleteProfileBtn: document.getElementById('ftDeleteProfileBtn'),
+    ftSaveNameInput: document.getElementById('ftSaveNameInput'),
+    optShowRagHint: document.getElementById('optShowRagHint'),
+    ftLoadExampleBtn: document.getElementById('ftLoadExampleBtn'),
+    ftRawFactsInput: document.getElementById('ftRawFactsInput'),
+    ftExpandFactsBtn: document.getElementById('ftExpandFactsBtn'),
+    ftImportFileBtn: document.getElementById('ftImportFileBtn'),
+    ftFileInput: document.getElementById('ftFileInput'),
+    ftClearDataBtn: document.getElementById('ftClearDataBtn'),
+    ftSampleCount: document.getElementById('ftSampleCount'),
+    ftAddQ: document.getElementById('ftAddQ'),
+    ftAddA: document.getElementById('ftAddA'),
+    ftAddQABtn: document.getElementById('ftAddQABtn'),
+    ftQaList: document.getElementById('ftQaList'),
+    ftRagEnabledChk: document.getElementById('ftRagEnabledChk'),
+    ftRagTestInput: document.getElementById('ftRagTestInput'),
+    ftRagTestBtn: document.getElementById('ftRagTestBtn'),
+    ftRagTestResults: document.getElementById('ftRagTestResults'),
+    ftModeGrid: document.getElementById('ftModeGrid'),
+    ftRank: document.getElementById('ftRank'),
+    ftRankVal: document.getElementById('ftRankVal'),
+    ftEpochs: document.getElementById('ftEpochs'),
+    ftEpochsVal: document.getElementById('ftEpochsVal'),
+    ftLr: document.getElementById('ftLr'),
+    ftLrVal: document.getElementById('ftLrVal'),
+    ftMaxSeq: document.getElementById('ftMaxSeq'),
+    ftMaxSeqVal: document.getElementById('ftMaxSeqVal'),
+    ftTrainFfnChk: document.getElementById('ftTrainFfnChk'),
+    ftTrainHeadChk: document.getElementById('ftTrainHeadChk'),
+    ftAnchorChk: document.getElementById('ftAnchorChk'),
+    ftEarlyStopChk: document.getElementById('ftEarlyStopChk'),
+    ftEstimateLine: document.getElementById('ftEstimateLine'),
+    ftStartTrainBtn: document.getElementById('ftStartTrainBtn'),
+    ftStopTrainBtn: document.getElementById('ftStopTrainBtn'),
+    ftTrainStatusText: document.getElementById('ftTrainStatusText'),
+    ftProgressFill: document.getElementById('ftProgressFill'),
+    ftMetStep: document.getElementById('ftMetStep'),
+    ftMetLoss: document.getElementById('ftMetLoss'),
+    ftMetLr: document.getElementById('ftMetLr'),
+    ftMetTime: document.getElementById('ftMetTime'),
+    ftLossLine: document.getElementById('ftLossLine'),
+    ftLossHint: document.getElementById('ftLossHint'),
+    ftExportLoraBtn: document.getElementById('ftExportLoraBtn'),
+    ftImportLoraBtn: document.getElementById('ftImportLoraBtn'),
+    ftLoraFileInput: document.getElementById('ftLoraFileInput'),
+    ftExportHtmlBtn: document.getElementById('ftExportHtmlBtn'),
+    ftExportStatus: document.getElementById('ftExportStatus'),
+    ftExportProgressFill: document.getElementById('ftExportProgressFill'),
+    teachDialogBackdrop: document.getElementById('teachDialogBackdrop'),
+    teachQInput: document.getElementById('teachQInput'),
+    teachAInput: document.getElementById('teachAInput'),
+    teachCancelBtn: document.getElementById('teachCancelBtn'),
+    teachSaveBtn: document.getElementById('teachSaveBtn'),
     contextMenu: document.getElementById('contextMenu'),
     menuPinBtn: document.getElementById('menuPinBtn'),
     menuPinLabel: document.getElementById('menuPinLabel'),
@@ -1740,6 +2446,7 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
     dialogTitle: document.getElementById('dialogTitle'),
     dialogDesc: document.getElementById('dialogDesc'),
     dialogInputWrap: document.getElementById('dialogInputWrap'),
+    dialogInputLabel: document.getElementById('dialogInputLabel'),
     dialogInput: document.getElementById('dialogInput'),
     dialogCancelBtn: document.getElementById('dialogCancelBtn'),
     dialogConfirmBtn: document.getElementById('dialogConfirmBtn'),
@@ -1777,7 +2484,8 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
       temperature: num(s.temperature, DEFAULT_SETTINGS.temperature, 0, 1.5),
       topP: num(s.topP, DEFAULT_SETTINGS.topP, 0.1, 1.0),
       repetitionPenalty: num(s.repetitionPenalty, DEFAULT_SETTINGS.repetitionPenalty, 1.0, 1.5),
-      maxTokens: Math.round(num(s.maxTokens, DEFAULT_SETTINGS.maxTokens, 32, 1024))
+      maxTokens: Math.round(num(s.maxTokens, DEFAULT_SETTINGS.maxTokens, 32, 1024)),
+      showRagHint: Boolean(s.showRagHint)
     };
   }
 
@@ -1844,6 +2552,7 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
     el.valTopP.textContent = Number(state.settings.topP).toFixed(2);
     el.valRep.textContent = Number(state.settings.repetitionPenalty).toFixed(2);
     el.valMaxTok.textContent = String(state.settings.maxTokens);
+    if (el.optShowRagHint) el.optShowRagHint.checked = Boolean(state.settings.showRagHint);
   }
 
   function resetTelemetry() {
@@ -2288,7 +2997,19 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
       .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim().length > 0)
       .map((m) => ({ role: m.role, content: m.content }));
 
-    const effectiveSystemPrompt = (state.settings.systemPrompt || '').trim();
+    let effectiveSystemPrompt = (state.settings.systemPrompt || '').trim();
+    let ragHitCount = 0;
+    if (ftRagEnabled && ftRagEntries.length > 0 && typeof window.MiniMindRAG !== 'undefined' && historyForWorker.length > 0) {
+      const lastUser = historyForWorker[historyForWorker.length - 1];
+      if (lastUser && lastUser.role === 'user') {
+        const hits = window.MiniMindRAG.retrieve(lastUser.content, ftRagEntries, { topK: 3, minScore: 0.45, maxChars: 340 });
+        if (hits.length > 0) {
+          effectiveSystemPrompt = window.MiniMindRAG.augmentSystemPrompt(effectiveSystemPrompt, hits);
+          ragHitCount = hits.length;
+        }
+      }
+    }
+    aiMsg._ragCount = ragHitCount;
 
     reqCounter += 1;
     const reqId = reqCounter;
@@ -2367,10 +3088,15 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
      ================================================================= */
   function sendNextChunk() {
     if (!worker) return;
-    if (weightsContainer && weightsContainer.firstElementChild) {
+    if (pendingChunks.length > 0) {
+      let chunk = pendingChunks.shift();
+      setTimeout(() => {
+        worker.postMessage({ type: 'init_chunk', chunk: chunk });
+        chunk = null;
+      }, 0);
+    } else if (weightsContainer && weightsContainer.firstElementChild) {
       const chunkEl = weightsContainer.firstElementChild;
       let chunk = chunkEl.textContent;
-      // Immediately clear and detach consumed shard to minimize peak RAM.
       chunkEl.textContent = '';
       chunkEl.remove();
       setTimeout(() => {
@@ -2387,6 +3113,70 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
     }
   }
 
+  function bytesToBase64(bytes) {
+    const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    let bin = '';
+    const step = 0x8000;
+    for (let i = 0; i < arr.length; i += step) {
+      bin += String.fromCharCode.apply(null, arr.subarray(i, Math.min(arr.length, i + step)));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToArrayBuffer(b64) {
+    const clean = String(b64 || '').replace(/\s+/g, '');
+    if (!clean) return new ArrayBuffer(0);
+    const bin = atob(clean);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out.buffer;
+  }
+
+  function captureCleanExportTemplate() {
+    try {
+      const clone = document.documentElement.cloneNode(true);
+      const setHtml = (id, html) => {
+        const node = clone.querySelector('#' + id);
+        if (node) node.innerHTML = html;
+      };
+      const setText = (id, txt) => {
+        const node = clone.querySelector('#' + id);
+        if (node) node.textContent = txt;
+      };
+      setHtml('conversationList', '');
+      setHtml('messageList', '');
+      const msgList = clone.querySelector('#messageList');
+      if (msgList) msgList.classList.add('is-hidden');
+      const empty = clone.querySelector('#emptyState');
+      if (empty) empty.classList.remove('is-hidden');
+      const banner = clone.querySelector('#loadingBanner');
+      if (banner) banner.classList.remove('is-hidden');
+      const pf = clone.querySelector('#progressFill');
+      if (pf) pf.style.width = '0%';
+      setText('loadingPct', '0%');
+      setText('loadingText', '正在分块解码离线权重...');
+      const ci = clone.querySelector('#composerInput');
+      if (ci) { ci.disabled = true; ci.value = ''; }
+      const sb = clone.querySelector('#sendBtn');
+      if (sb) sb.disabled = true;
+      clone.querySelectorAll('.md-dialog-backdrop.is-open').forEach((d) => {
+        d.classList.remove('is-open');
+        d.setAttribute('aria-hidden', 'true');
+      });
+      clone.querySelectorAll('.md-snackbar.is-open').forEach((s) => s.classList.remove('is-open'));
+      setText('mm2-rag-code', '__EXPORT_RAG_CODE__');
+      setText('mm2-worker-code', '__EXPORT_WORKER_CODE__');
+      setText('mm2-tokenizer-json', '__EXPORT_TOKENIZER_JSON__');
+      setText('mm2-preset-lora', '__EXPORT_PRESET_LORA__');
+      setText('mm2-preset-rag', '__EXPORT_PRESET_RAG__');
+      const wc = clone.querySelector('#mm2-weights-container');
+      if (wc) wc.innerHTML = '__EXPORT_WEIGHTS_CHUNKS__';
+      cleanExportTemplate = '<!doctype html>\n' + clone.outerHTML;
+    } catch (_) {
+      cleanExportTemplate = '';
+    }
+  }
+
   function findMessageByStream(stream) {
     if (!stream) return null;
     const conv = state.conversations.find((c) => c.id === stream.convId);
@@ -2395,22 +3185,46 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
     return msg ? { conv, msg } : null;
   }
 
+  function getActiveProfile() {
+    if (!ftActiveProfileId) return null;
+    return ftProfiles.find((p) => p && p.id === ftActiveProfileId) || null;
+  }
+
+  let presetLoraB64 = '';
+  let presetRagJson = '';
+
   function bootstrapWorker() {
     try {
+      const ragEl = document.getElementById('mm2-rag-code');
       const workerEl = document.getElementById('mm2-worker-code');
       const tokEl = document.getElementById('mm2-tokenizer-json');
+      const pLoraEl = document.getElementById('mm2-preset-lora');
+      const pRagEl = document.getElementById('mm2-preset-rag');
       weightsContainer = document.getElementById('mm2-weights-container');
 
-      const workerCode = workerEl.textContent;
-      workerEl.textContent = '';
-      workerEl.remove();
-
-      const tokenizerJson = JSON.parse(tokEl.textContent);
-      tokEl.textContent = '';
-      tokEl.remove();
+      savedRagCode = ragEl ? ragEl.textContent : '';
+      savedWorkerCode = workerEl.textContent;
+      savedTokenizerText = tokEl.textContent;
+      presetLoraB64 = pLoraEl ? pLoraEl.textContent.trim() : '';
+      presetRagJson = pRagEl ? pRagEl.textContent.trim() : '';
 
       totalWeightBytes = parseInt(weightsContainer.getAttribute('data-bytes'), 10) || 0;
       weightsEncoding = weightsContainer.getAttribute('data-encoding') || 'raw';
+      savedHtmlMeta = { bytes: totalWeightBytes, encoding: weightsEncoding };
+
+      // Capture clean HTML shell before stripping DOM weight shards
+      captureCleanExportTemplate();
+
+      const workerCode = savedWorkerCode;
+      workerEl.textContent = '';
+      workerEl.remove();
+
+      const tokenizerJson = JSON.parse(savedTokenizerText);
+      tokEl.textContent = '';
+      tokEl.remove();
+
+      if (pLoraEl) { pLoraEl.textContent = ''; pLoraEl.remove(); }
+      if (pRagEl) { pRagEl.textContent = ''; pRagEl.remove(); }
 
       const blob = new Blob([workerCode], { type: 'application/javascript' });
       const workerUrl = URL.createObjectURL(blob);
@@ -2433,13 +3247,16 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
         } else if (msg.type === 'ready') {
           URL.revokeObjectURL(workerUrl);
           modelReady = true;
-          maxContextLen = (msg.meta && msg.meta.maxContextLen) || maxContextLen;
-          const cfg = (msg.meta && msg.meta.config) || {};
-          const rawModelName = (msg.meta && msg.meta.modelName) || 'MiniMind2';
-          const pLabel = (msg.meta && msg.meta.paramLabel) ? String(msg.meta.paramLabel).trim() : '';
+          modelMeta = msg.meta || {};
+          modelSig = modelMeta.modelSig || '';
+          wasmSimdActive = Boolean(modelMeta.wasmSimd);
+          maxContextLen = modelMeta.maxContextLen || maxContextLen;
+          const cfg = modelMeta.config || {};
+          const rawModelName = modelMeta.modelName || 'MiniMind2';
+          const pLabel = modelMeta.paramLabel ? String(modelMeta.paramLabel).trim() : '';
           const displayLabel = pLabel ? rawModelName + ' ' + pLabel : rawModelName;
           modelDisplayName = displayLabel;
-          const qType = msg.meta && msg.meta.quantType ? String(msg.meta.quantType).toUpperCase() + ' · ' : '';
+          const qType = modelMeta.quantType ? String(modelMeta.quantType).toUpperCase() + ' · ' : '';
           let subBadge =
             qType +
             cfg.num_hidden_layers + 'L × ' + cfg.hidden_size + 'D · GQA ' +
@@ -2466,6 +3283,8 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
           el.composerInput.placeholder = '给 ' + displayLabel + ' 发送消息...（Enter 发送，Shift + Enter 换行）';
           setStreamingUI(false);
           renderTopBar();
+          initFineTunePersistence();
+          updateFtEstimate();
           if (!getActiveConv()) {
             el.composerInput.focus();
           }
@@ -2480,6 +3299,9 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
           const parsed = splitThinkAndContent(activeStream.rawText);
           found.msg.reasoning = parsed.reasoning;
           found.msg.content = parsed.content;
+          if (msg.stats && msg.stats.tokensPerSec > 0) {
+            found.msg.tokensPerSec = msg.stats.tokensPerSec;
+          }
           scheduleStreamRender(found.msg);
           if (msg.stats) {
             el.statSpeed.textContent = msg.stats.tokensPerSec.toFixed(1) + ' tokens/s';
@@ -2498,6 +3320,9 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
             const parsed = splitThinkAndContent(streamRef.rawText);
             found.msg.reasoning = parsed.reasoning;
             found.msg.content = parsed.content;
+            if (msg.stats && msg.stats.tokensPerSec > 0) {
+              found.msg.tokensPerSec = msg.stats.tokensPerSec;
+            }
             found.conv.updatedAt = Date.now();
             saveState();
           }
@@ -2509,6 +3334,121 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
           }
           setStreamingUI(false);
           renderMessages();
+        } else if (msg.type === 'train_phase') {
+          el.ftTrainStatusText.textContent = msg.message || msg.phase;
+          if (msg.phase === 'caching') {
+            ftLossHistory = [];
+            renderLossChart();
+            el.ftMetStep.textContent = '缓存中';
+          }
+        } else if (msg.type === 'train_progress') {
+          el.ftProgressFill.style.width = msg.percent + '%';
+          el.ftMetStep.textContent = msg.loaded + ' / ' + msg.total;
+          el.ftMetTime.textContent = ((msg.elapsedMs || 0) / 1000).toFixed(1) + 's';
+        } else if (msg.type === 'train_step') {
+          const pct = Math.round((msg.step / Math.max(1, msg.totalSteps)) * 100);
+          el.ftProgressFill.style.width = pct + '%';
+          el.ftTrainStatusText.textContent = 'Epoch ' + msg.epoch + '/' + msg.totalEpochs + ' 训练中...';
+          el.ftMetStep.textContent = msg.step + ' / ' + msg.totalSteps;
+          el.ftMetLoss.textContent = Number(msg.userLoss).toFixed(4);
+          el.ftMetLr.textContent = Number(msg.lr).toExponential(2);
+          el.ftMetTime.textContent = ((msg.elapsedMs || 0) / 1000).toFixed(1) + 's';
+          ftLossHistory.push({ step: msg.step, loss: msg.userLoss });
+          renderLossChart();
+        } else if (msg.type === 'train_done') {
+          ftTraining = false;
+          el.ftStartTrainBtn.disabled = false;
+          el.ftStopTrainBtn.disabled = true;
+          el.ftProgressFill.style.width = '100%';
+          ftLoraSummary = msg.summary;
+          if (msg.loraBytes) ftLastLoraBytes = msg.loraBytes.slice(0);
+          const note = msg.earlyStopped ? '（已自动防过拟合早停）' : (msg.stopped ? '（已手动停止并保留当前进度）' : '（已完成）');
+          el.ftTrainStatusText.textContent = '微调结束 ' + note + ' · 已自动保存到浏览器缓存！';
+          const customName = el.ftSaveNameInput ? el.ftSaveNameInput.value.trim() : '';
+          if (el.ftSaveNameInput) el.ftSaveNameInput.value = '';
+          saveFtDataLocal();
+          saveTrainedResultToProfile(customName).then((savedName) => {
+            renderProfileSelect();
+            renderLoraPanel();
+            resetEngineCache();
+            showSnackbar('已自动保存到浏览器缓存「' + savedName + '」（未下载文件）');
+          });
+        } else if (msg.type === 'train_cancelled') {
+          ftTraining = false;
+          el.ftStartTrainBtn.disabled = false;
+          el.ftStopTrainBtn.disabled = true;
+          el.ftTrainStatusText.textContent = '已取消训练';
+          showSnackbar('已取消微调');
+        } else if (msg.type === 'train_error') {
+          ftTraining = false;
+          el.ftStartTrainBtn.disabled = false;
+          el.ftStopTrainBtn.disabled = true;
+          el.ftTrainStatusText.textContent = '错误: ' + msg.message;
+          showSnackbar('微调失败: ' + msg.message);
+        } else if (msg.type === 'lora_updated') {
+          ftLoraSummary = msg.summary;
+          syncActiveProfileMetadata();
+          renderLoraPanel();
+        } else if (msg.type === 'lora_loaded') {
+          ftLoraSummary = msg.summary;
+          if (Array.isArray(msg.ragEntries) && msg.ragEntries.length > 0 && msg.source !== 'profile' && (msg.source !== 'preset' || ftRagEntries.length === 0)) {
+            ftRagEntries = msg.ragEntries;
+            renderFtDataList();
+          }
+          renderProfileSelect();
+          renderLoraPanel();
+          if (msg.source === 'manual') {
+            saveFtDataLocal();
+            const impName = pendingImportLoraName || '导入微调';
+            pendingImportLoraName = '';
+            saveTrainedResultToProfile(impName).then((savedName) => {
+              renderProfileSelect();
+              showSnackbar('已导入并缓存为「' + savedName + '」');
+            });
+          } else if (msg.source === 'preset') {
+            showSnackbar('已自动加载内嵌微调权重');
+          } else if (msg.source === 'profile') {
+            const p = getActiveProfile();
+            if (p) showSnackbar('已切换到档案「' + p.name + '」');
+          }
+        } else if (msg.type === 'lora_cleared') {
+          ftLoraSummary = null;
+          ftLastLoraBytes = null;
+          renderProfileSelect();
+          renderLoraPanel();
+          resetEngineCache();
+        } else if (msg.type === 'lora_exported') {
+          ftLastLoraBytes = msg.buffer.slice(0);
+          if (msg.purpose === 'download') {
+            const blob = new Blob([msg.buffer], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = (modelDisplayName || 'minimind2').toLowerCase().replace(/[^a-z0-9]+/g, '_') + '.mm2lora';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showSnackbar('已导出 .mm2lora (' + (msg.buffer.byteLength / 1024).toFixed(1) + ' KB)');
+          } else if (msg.purpose === 'html') {
+            startHtmlWeightExport(msg.buffer);
+          }
+        } else if (msg.type === 'lora_error') {
+          showSnackbar('LoRA 操作失败: ' + msg.message);
+        } else if (msg.type === 'export_phase') {
+          el.ftExportStatus.textContent = msg.message;
+        } else if (msg.type === 'export_chunk') {
+          if (!exportState) return;
+          exportState.chunks.push('<script class="mm2-weight-chunk" type="text/plain">' + msg.chunk + '<' + '/script>');
+          el.ftExportProgressFill.style.width = msg.percent + '%';
+          el.ftExportStatus.textContent = '正在编码分片 ' + msg.index + '/' + msg.total + ' (' + msg.percent + '%)';
+        } else if (msg.type === 'export_done') {
+          finishHtmlExport(msg);
+        } else if (msg.type === 'export_error') {
+          exportState = null;
+          el.ftExportHtmlBtn.disabled = false;
+          el.ftExportStatus.textContent = '导出失败: ' + msg.message;
+          showSnackbar('导出失败: ' + msg.message);
         } else if (msg.type === 'error') {
           if (activeStream && (!msg.requestId || msg.requestId === activeStream.requestId)) {
             const streamRef = activeStream;
@@ -2733,16 +3673,28 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
           ? renderMarkdown(msg.content) + (isStreamingThis ? '<span class="stream-cursor"></span>' : '')
           : (isStreamingThis ? '<div class="typing-dots"><span></span><span></span><span></span></div>' : '');
 
+        const ragBadgeHtml = (state.settings.showRagHint && msg._ragCount > 0)
+          ? '<div class="rag-hit-badge">已参考 ' + msg._ragCount + ' 条本地知识</div>'
+          : '';
+
+        const speedText = (typeof msg.tokensPerSec === 'number' && msg.tokensPerSec > 0)
+          ? (msg.tokensPerSec.toFixed(1) + ' tokens/s')
+          : '';
+        const speedMetaHtml = '<div class="msg-speed-meta" data-speed-meta>' + speedText + '</div>';
+
         row.innerHTML =
           '<div class="msg-assistant-wrap">' +
             '<div class="ai-avatar' + (isStreamingThis ? ' is-streaming' : '') + '">' + ICONS.spark + '</div>' +
             '<div class="msg-assistant-body">' +
+              ragBadgeHtml +
               '<div data-think-slot>' + thinkHtml + '</div>' +
               '<div class="md-prose" data-prose>' + bodyHtml + '</div>' +
+              speedMetaHtml +
               (isStreamingThis ? '' :
                 '<div class="msg-actions">' +
                   '<button class="md-icon-btn is-sm" data-ripple type="button" title="复制回复" aria-label="复制回复" data-action="copy-msg">' + ICONS.copy + '</button>' +
                   '<button class="md-icon-btn is-sm" data-ripple type="button" title="重新生成" aria-label="重新生成" data-action="regen-msg">' + ICONS.regen + '</button>' +
+                  '<button class="md-icon-btn is-sm" data-ripple type="button" title="纠错并加入微调" aria-label="纠错并加入微调" data-action="teach-msg">' + ICONS.teach + '</button>' +
                 '</div>') +
             '</div>' +
           '</div>';
@@ -2794,6 +3746,10 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
     if (prose && msg.content) {
       prose.innerHTML = renderMarkdown(msg.content) + '<span class="stream-cursor"></span>';
     }
+    const speedEl = row.querySelector('[data-speed-meta]');
+    if (speedEl && typeof msg.tokensPerSec === 'number' && msg.tokensPerSec > 0) {
+      speedEl.textContent = msg.tokensPerSec.toFixed(1) + ' tokens/s';
+    }
   }
 
   /* =================================================================
@@ -2833,11 +3789,13 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
     menuTargetId = null;
   }
 
-  function openDialog({ title, desc, showInput = false, inputValue = '', confirmText = '确定', danger = false, onConfirm }) {
+  function openDialog({ title, desc, showInput = false, inputValue = '', inputLabel = '对话标题', inputPlaceholder = '', confirmText = '确定', danger = false, onConfirm }) {
     el.dialogTitle.textContent = title;
     el.dialogDesc.textContent = desc || '';
     el.dialogDesc.style.display = desc ? '' : 'none';
     el.dialogInputWrap.style.display = showInput ? '' : 'none';
+    if (el.dialogInputLabel) el.dialogInputLabel.textContent = inputLabel;
+    el.dialogInput.placeholder = inputPlaceholder || '';
     el.dialogInput.value = inputValue;
     el.dialogConfirmBtn.textContent = confirmText;
     el.dialogConfirmBtn.className = 'md-btn ' + (danger ? 'md-btn-error' : 'md-btn-filled');
@@ -2980,15 +3938,20 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
   el.topThemeBtn.addEventListener('click', toggleTheme);
   el.settingsBtn.addEventListener('click', openSettingsDialog);
   el.settingsCloseBtn.addEventListener('click', closeSettingsDialog);
-  el.settingsDialogBackdrop.addEventListener('click', (e) => {
-    if (e.target === el.settingsDialogBackdrop) closeSettingsDialog();
-  });
   el.settingsResetBtn.addEventListener('click', () => {
     state.settings = normalizeSettings(DEFAULT_SETTINGS);
     saveState();
     syncSettingsUI();
+    renderMessages();
     showSnackbar('已恢复默认推理参数');
   });
+  if (el.optShowRagHint) {
+    el.optShowRagHint.addEventListener('change', () => {
+      state.settings.showRagHint = Boolean(el.optShowRagHint.checked);
+      saveState();
+      renderMessages();
+    });
+  }
 
   function bindSettingControl(inputEl, key, readoutEl, decimals, isInt) {
     inputEl.addEventListener('input', () => {
@@ -3163,6 +4126,8 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
       if (ta) submitEditedUserMessage(msgId, ta.value);
     } else if (action === 'regen-msg') {
       regenerateFrom(msgId);
+    } else if (action === 'teach-msg') {
+      openTeachDialog(msgId);
     } else if (action === 'toggle-think') {
       const card = row.querySelector('[data-think-card]');
       if (card) {
@@ -3183,8 +4148,10 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (el.settingsDialogBackdrop.classList.contains('is-open')) closeSettingsDialog();
-      else if (el.mdDialogBackdrop.classList.contains('is-open')) closeDialog();
+      if (el.mdDialogBackdrop.classList.contains('is-open')) closeDialog();
+      else if (el.teachDialogBackdrop.classList.contains('is-open')) closeTeachDialog();
+      else if (el.studioDialogBackdrop.classList.contains('is-open')) closeStudioDialog();
+      else if (el.settingsDialogBackdrop.classList.contains('is-open')) closeSettingsDialog();
       else if (el.contextMenu.classList.contains('is-open')) closeContextMenu();
       else if (el.navDrawer.classList.contains('is-mobile-open')) closeMobileDrawer();
       else if (editingMsgId) { editingMsgId = null; renderMessages(); }
@@ -3200,6 +4167,858 @@ html[data-theme="dark"]  .theme-icon-wrap .icon-sun  { opacity: 1; transform: ro
   window.addEventListener('resize', () => {
     closeContextMenu();
     if (!isMobile()) closeMobileDrawer();
+  });
+
+  /* =================================================================
+     Fine-Tuning & Knowledge Studio Controller
+     ================================================================= */
+  function openStudioDialog(tabName) {
+    if (tabName) switchStudioTab(tabName);
+    renderFtDataList();
+    renderLoraPanel();
+    updateFtEstimate();
+    el.studioDialogBackdrop.classList.add('is-open');
+    el.studioDialogBackdrop.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeStudioDialog() {
+    el.studioDialogBackdrop.classList.remove('is-open');
+    el.studioDialogBackdrop.setAttribute('aria-hidden', 'true');
+  }
+
+  function switchStudioTab(tabName) {
+    document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-studio-tab') === tabName);
+    });
+    document.querySelectorAll('[data-studio-panel]').forEach((p) => {
+      p.classList.toggle('is-active', p.getAttribute('data-studio-panel') === tabName);
+    });
+  }
+
+  function openTeachDialog(assistantMsgId) {
+    const conv = getActiveConv();
+    if (!conv) return;
+    const idx = conv.messages.findIndex((m) => m.id === assistantMsgId);
+    if (idx === -1) return;
+    let qText = '';
+    for (let i = idx - 1; i >= 0; i--) {
+      if (conv.messages[i].role === 'user') {
+        qText = conv.messages[i].content || '';
+        break;
+      }
+    }
+    el.teachQInput.value = qText;
+    el.teachAInput.value = conv.messages[idx].content || '';
+    el.teachDialogBackdrop.classList.add('is-open');
+    el.teachDialogBackdrop.setAttribute('aria-hidden', 'false');
+    setTimeout(() => el.teachAInput.focus(), 50);
+  }
+
+  function closeTeachDialog() {
+    el.teachDialogBackdrop.classList.remove('is-open');
+    el.teachDialogBackdrop.setAttribute('aria-hidden', 'true');
+  }
+
+  let pendingImportLoraName = '';
+
+  function activeProfileKey() {
+    return FT_ACTIVE_KEY_PREFIX + modelSig + '::' + currentFileName;
+  }
+
+  function setActiveProfilePointer(id) {
+    ftActiveProfileId = id || null;
+    if (!modelSig) return;
+    try {
+      if (id) localStorage.setItem(activeProfileKey(), id);
+      else localStorage.removeItem(activeProfileKey());
+    } catch (_) {}
+  }
+
+  function getActiveProfilePointer() {
+    if (!modelSig) return null;
+    try {
+      return localStorage.getItem(activeProfileKey()) || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveFtDataLocal() {
+    if (!modelSig) return;
+    try {
+      localStorage.setItem(FT_DATA_KEY_PREFIX + modelSig, JSON.stringify({
+        qaSamples: ftQaSamples,
+        ragEntries: ftRagEntries,
+        ragEnabled: ftRagEnabled
+      }));
+    } catch (_) {}
+    syncActiveProfileMetadata();
+  }
+
+  function loadFtDataLocal() {
+    if (!modelSig) return;
+    try {
+      const raw = localStorage.getItem(FT_DATA_KEY_PREFIX + modelSig);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.qaSamples)) ftQaSamples = parsed.qaSamples;
+      if (Array.isArray(parsed.ragEntries)) ftRagEntries = parsed.ragEntries;
+      if (typeof parsed.ragEnabled === 'boolean') ftRagEnabled = parsed.ragEnabled;
+    } catch (_) {}
+  }
+
+  function openFtDb() {
+    return new Promise((resolve) => {
+      try {
+        if (typeof indexedDB === 'undefined') { resolve(null); return; }
+        const req = indexedDB.open(FT_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          try {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(FT_DB_STORE)) {
+              db.createObjectStore(FT_DB_STORE, { keyPath: 'id' });
+            }
+          } catch (_) {}
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function idbPutProfile(prof) {
+    const db = await openFtDb();
+    if (!db || !prof || !prof.id) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(FT_DB_STORE, 'readwrite');
+        tx.objectStore(FT_DB_STORE).put(prof);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (_) {
+        resolve(false);
+      }
+    });
+  }
+
+  async function idbDeleteProfile(id) {
+    const db = await openFtDb();
+    if (!db || !id) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(FT_DB_STORE, 'readwrite');
+        tx.objectStore(FT_DB_STORE).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (_) {
+        resolve(false);
+      }
+    });
+  }
+
+  function currentSessionSlotId() {
+    return '__current__::' + modelSig + '::' + currentFileName;
+  }
+
+  function isHiddenSlot(id) {
+    return typeof id === 'string' && id.indexOf('__current__::') === 0;
+  }
+
+  async function idbGetProfile(id) {
+    const db = await openFtDb();
+    if (!db || !id) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(FT_DB_STORE, 'readonly');
+        const req = tx.objectStore(FT_DB_STORE).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function idbLoadModelProfiles() {
+    if (!modelSig) return [];
+    const db = await openFtDb();
+    if (!db) return [];
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(FT_DB_STORE, 'readonly');
+        const req = tx.objectStore(FT_DB_STORE).getAll();
+        req.onsuccess = () => {
+          const all = Array.isArray(req.result) ? req.result : [];
+          resolve(
+            all
+              .filter((p) => p && p.modelSig === modelSig && !isHiddenSlot(p.id) && p.name !== '当前微调')
+              .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+          );
+        };
+        req.onerror = () => resolve([]);
+      } catch (_) {
+        resolve([]);
+      }
+    });
+  }
+
+  function cloneArray(arr) {
+    try { return JSON.parse(JSON.stringify(Array.isArray(arr) ? arr : [])); } catch (_) { return []; }
+  }
+
+  function buildProfileSnapshot(id, name, overrideLoraBytes) {
+    const loraBuf = overrideLoraBytes !== undefined
+      ? (overrideLoraBytes ? overrideLoraBytes.slice(0) : null)
+      : (ftLastLoraBytes ? ftLastLoraBytes.slice(0) : null);
+    return {
+      id: id,
+      modelSig: modelSig,
+      name: name,
+      loraBytes: loraBuf,
+      qaSamples: cloneArray(ftQaSamples),
+      ragEntries: cloneArray(ftRagEntries),
+      ragEnabled: Boolean(ftRagEnabled),
+      loraEnabled: ftLoraSummary ? Boolean(ftLoraSummary.enabled) : true,
+      loraScale: ftLoraSummary && ftLoraSummary.scaleMultiplier !== undefined ? Number(ftLoraSummary.scaleMultiplier) : 1.0,
+      summary: ftLoraSummary ? JSON.parse(JSON.stringify(ftLoraSummary)) : null,
+      updatedAt: Date.now()
+    };
+  }
+
+  function upsertProfileLocal(prof) {
+    const idx = ftProfiles.findIndex((p) => p && p.id === prof.id);
+    if (idx >= 0) ftProfiles[idx] = prof;
+    else ftProfiles.unshift(prof);
+    ftProfiles.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  }
+
+  function syncActiveProfileMetadata() {
+    if (!modelSig) return;
+    const active = getActiveProfile();
+    if (active) {
+      active.qaSamples = cloneArray(ftQaSamples);
+      active.ragEntries = cloneArray(ftRagEntries);
+      active.ragEnabled = Boolean(ftRagEnabled);
+      active.loraEnabled = ftLoraSummary ? Boolean(ftLoraSummary.enabled) : true;
+      active.loraScale = ftLoraSummary && ftLoraSummary.scaleMultiplier !== undefined ? Number(ftLoraSummary.scaleMultiplier) : 1.0;
+      active.summary = ftLoraSummary ? JSON.parse(JSON.stringify(ftLoraSummary)) : active.summary;
+      active.updatedAt = Date.now();
+      idbPutProfile(active);
+      return;
+    }
+    const slotProf = buildProfileSnapshot(currentSessionSlotId(), '', ftLastLoraBytes ? ftLastLoraBytes.slice(0) : null);
+    idbPutProfile(slotProf);
+  }
+
+  async function saveTrainedResultToProfile(requestedName) {
+    const rawName = (requestedName || '').trim();
+    const name = rawName === '当前微调' ? '' : rawName;
+    if (name) {
+      const existing = ftProfiles.find((p) => p && p.name === name) || null;
+      const id = existing ? existing.id : ('prof_' + uid());
+      const prof = buildProfileSnapshot(id, name, ftLastLoraBytes ? ftLastLoraBytes.slice(0) : null);
+      upsertProfileLocal(prof);
+      setActiveProfilePointer(prof.id);
+      await idbPutProfile(prof);
+      return name;
+    }
+    const active = getActiveProfile();
+    if (active) {
+      const prof = buildProfileSnapshot(active.id, active.name, ftLastLoraBytes ? ftLastLoraBytes.slice(0) : null);
+      upsertProfileLocal(prof);
+      setActiveProfilePointer(prof.id);
+      await idbPutProfile(prof);
+      return active.name;
+    }
+    // Unnamed current session: auto-save to hidden per-file slot without adding default name to dropdown
+    const slotProf = buildProfileSnapshot(currentSessionSlotId(), '', ftLastLoraBytes ? ftLastLoraBytes.slice(0) : null);
+    await idbPutProfile(slotProf);
+    return '当前微调';
+  }
+
+  function renderProfileSelect() {
+    if (!el.ftProfileSelect) return;
+    const opts = ['<option value="">当前微调</option>'];
+    ftProfiles.forEach((p) => {
+      opts.push('<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name) + '</option>');
+    });
+    el.ftProfileSelect.innerHTML = opts.join('');
+    el.ftProfileSelect.value = ftActiveProfileId || '';
+    const hasActive = Boolean(getActiveProfile());
+    if (el.ftRenameProfileBtn) el.ftRenameProfileBtn.disabled = !hasActive;
+    if (el.ftDeleteProfileBtn) el.ftDeleteProfileBtn.disabled = !hasActive;
+  }
+
+  function applyProfile(prof, notify, isHidden) {
+    if (!prof) {
+      setActiveProfilePointer(null);
+      renderProfileSelect();
+      return;
+    }
+    setActiveProfilePointer(isHidden ? null : prof.id);
+    ftQaSamples = cloneArray(prof.qaSamples);
+    ftRagEntries = cloneArray(prof.ragEntries);
+    ftRagEnabled = typeof prof.ragEnabled === 'boolean' ? prof.ragEnabled : true;
+    el.ftRagEnabledChk.checked = ftRagEnabled;
+    renderFtDataList();
+    renderProfileSelect();
+
+    if (prof.loraBytes && prof.loraBytes instanceof ArrayBuffer && prof.loraBytes.byteLength > 16 && worker) {
+      ftLastLoraBytes = prof.loraBytes.slice(0);
+      const sendBuf = prof.loraBytes.slice(0);
+      worker.postMessage({
+        type: 'lora_load',
+        buffer: sendBuf,
+        source: notify ? 'profile' : 'idb',
+        enabled: prof.loraEnabled !== false,
+        scaleMultiplier: prof.loraScale !== undefined ? Number(prof.loraScale) : 1.0
+      }, [sendBuf]);
+    } else if (worker) {
+      ftLastLoraBytes = null;
+      worker.postMessage({ type: 'lora_clear' });
+      if (notify && !isHidden) showSnackbar('已切换到档案「' + prof.name + '」');
+    }
+  }
+
+  async function initFineTunePersistence() {
+    ftProfiles = await idbLoadModelProfiles();
+    const pointerId = getActiveProfilePointer();
+    const pointed = pointerId ? ftProfiles.find((p) => p && p.id === pointerId) : null;
+
+    if (pointed) {
+      applyProfile(pointed, false, false);
+      return;
+    }
+
+    const slotProf = await idbGetProfile(currentSessionSlotId());
+    if (slotProf) {
+      applyProfile(slotProf, false, true);
+      return;
+    }
+
+    if (presetLoraB64 && !ftPresetLoaded && worker) {
+      ftPresetLoaded = true;
+      let parsedRag = [];
+      if (presetRagJson) {
+        try {
+          const tmp = JSON.parse(presetRagJson);
+          if (Array.isArray(tmp)) parsedRag = tmp;
+        } catch (_) {}
+      }
+      try {
+        const ab = base64ToArrayBuffer(presetLoraB64);
+        if (ab.byteLength > 16) {
+          ftQaSamples = [];
+          ftRagEntries = parsedRag;
+          ftLastLoraBytes = ab.slice(0);
+          const slotInit = buildProfileSnapshot(currentSessionSlotId(), '', ab.slice(0));
+          await idbPutProfile(slotInit);
+          renderFtDataList();
+          renderProfileSelect();
+          worker.postMessage({ type: 'lora_load', buffer: ab, source: 'preset', enabled: true }, [ab]);
+          return;
+        }
+      } catch (_) {}
+    }
+
+    renderFtDataList();
+    renderProfileSelect();
+  }
+
+  function renderFtDataList() {
+    const activeQ = ftQaSamples.filter((s) => s && s.enabled !== false).length;
+    const activeR = ftRagEntries.filter((e) => e && e.enabled !== false).length;
+    el.ftSampleCount.textContent = activeQ + '/' + ftQaSamples.length + ' 条问答 · ' + activeR + ' 条检索知识';
+    el.ftRagEnabledChk.checked = ftRagEnabled;
+
+    if (ftQaSamples.length === 0) {
+      el.ftQaList.innerHTML = '<div style="font-size:12px;color:var(--md-sys-color-on-surface-variant);text-align:center;padding:12px;">暂无训练样本，请手动添加或在下方批量粘贴 5–15 句知识点一键生成。</div>';
+      return;
+    }
+    el.ftQaList.innerHTML = ftQaSamples.map((s, idx) =>
+      '<div class="qa-item" data-qa-idx="' + idx + '">' +
+        '<input type="checkbox" ' + (s.enabled !== false ? 'checked' : '') + ' data-qa-toggle="' + idx + '" style="margin-top:3px;accent-color:var(--md-sys-color-primary);" />' +
+        '<div class="qa-item-body">' +
+          '<div class="qa-q">问：' + escapeHtml(s.q) + '</div>' +
+          '<div class="qa-a">答：' + escapeHtml(s.a) + '</div>' +
+        '</div>' +
+        '<button type="button" class="md-icon-btn is-sm" data-ripple data-qa-del="' + idx + '" aria-label="删除" title="删除">' +
+          '<svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>' +
+        '</button>' +
+      '</div>'
+    ).join('');
+  }
+
+  function updateFtEstimate() {
+    if (!modelMeta || !modelMeta.config) {
+      el.ftEstimateLine.textContent = '模型加载完成后显示参数量与内存估算';
+      return;
+    }
+    const cfg = modelMeta.config;
+    const L = cfg.num_hidden_layers;
+    const D = cfg.hidden_size;
+    const H = cfg.num_attention_heads;
+    const KV = cfg.num_key_value_heads;
+    const hd = cfg.head_dim || (D / H);
+    const qDim = H * hd;
+    const kvDim = KV * hd;
+    const useMoe = Boolean(cfg.use_moe);
+    const inter = useMoe ? (cfg.moe_intermediate_size || cfg.intermediate_size) : cfg.intermediate_size;
+    const V = cfg.vocab_size;
+    const r = parseInt(el.ftRank.value, 10) || 8;
+    const balK = L >= 12 ? 3 : Math.min(2, L);
+    const startL = ftSelectedMode === 'fast' ? L : (ftSelectedMode === 'full' ? 0 : Math.max(0, L - balK));
+    const activeL = L - startL;
+    let perL = (D + qDim) * r + 2 * (D + kvDim) * r + (qDim + D) * r;
+    if (el.ftTrainFfnChk.checked && (!useMoe || (cfg.n_shared_experts || 0) > 0)) perL += 3 * (D + inter) * r;
+    if (useMoe && ftSelectedMode !== 'fast') perL += (cfg.n_routed_experts || 0) * D;
+    let params = activeL * perL + D;
+    if (ftSelectedMode === 'fast') params += 2 * 32 * D;
+    if (el.ftTrainHeadChk.checked) params += (D + V) * r;
+    const fp16Mb = (params * 2 / 1000000).toFixed(2);
+    const optMb = (params * 16 / 1000000).toFixed(1);
+    el.ftEstimateLine.textContent =
+      '微调范围：' + (activeL === 0 ? '顶部 Adapter' : ('第 ' + startL + '–' + (L - 1) + ' 层 (' + activeL + '/' + L + ')')) +
+      ' · 可训参数：' + (params / 1000).toFixed(1) + 'K · FP16 体积：' + fp16Mb + ' MB · 优化器内存：~' + optMb + ' MB';
+  }
+
+  function renderLossChart() {
+    const pts = ftLossHistory;
+    if (!pts || pts.length < 2) {
+      el.ftLossLine.setAttribute('points', '');
+      el.ftLossHint.style.display = '';
+      return;
+    }
+    el.ftLossHint.style.display = 'none';
+    let minL = Infinity, maxL = -Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i].loss < minL) minL = pts[i].loss;
+      if (pts[i].loss > maxL) maxL = pts[i].loss;
+    }
+    const span = Math.max(0.05, maxL - minL);
+    const coords = pts.map((p, idx) => {
+      const x = (idx / (pts.length - 1)) * 632 + 4;
+      const y = 104 - ((p.loss - minL) / span) * 92;
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    });
+    el.ftLossLine.setAttribute('points', coords.join(' '));
+  }
+
+  function renderLoraPanel() {
+    if (el.ftExportLoraBtn) {
+      el.ftExportLoraBtn.disabled = !Boolean(ftLoraSummary);
+    }
+  }
+
+  function startHtmlWeightExport(loraBuffer) {
+    if (!worker || !cleanExportTemplate) {
+      el.ftExportStatus.textContent = '导出模板未就绪';
+      return;
+    }
+    exportState = {
+      loraB64: loraBuffer ? bytesToBase64(loraBuffer) : '',
+      chunks: []
+    };
+    el.ftExportHtmlBtn.disabled = true;
+    el.ftExportProgressFill.style.width = '5%';
+    el.ftExportStatus.textContent = '正在准备压缩权重...';
+    worker.postMessage({ type: 'export_weights_chunks', compress: true });
+  }
+
+  function finishHtmlExport(doneMsg) {
+    if (!exportState) return;
+    try {
+      const ragJson = JSON.stringify(ftRagEntries).replace(/<\//g, '<\\/');
+      let html = cleanExportTemplate;
+      html = html.replace('__EXPORT_RAG_CODE__', () => savedRagCode);
+      html = html.replace('__EXPORT_WORKER_CODE__', () => savedWorkerCode);
+      html = html.replace('__EXPORT_TOKENIZER_JSON__', () => savedTokenizerText);
+      html = html.replace('__EXPORT_PRESET_LORA__', () => exportState.loraB64);
+      html = html.replace('__EXPORT_PRESET_RAG__', () => ragJson);
+      html = html.replace('__EXPORT_WEIGHTS_CHUNKS__', () => exportState.chunks.join('\n'));
+      html = html.replace(
+        /data-bytes="[^"]*"\s+data-compressed-bytes="[^"]*"\s+data-encoding="[^"]*"/,
+        () => 'data-bytes="' + doneMsg.rawBytes + '" data-compressed-bytes="' + doneMsg.compressedBytes + '" data-encoding="' + doneMsg.encoding + '"'
+      );
+      const outBytes = new TextEncoder().encode(html);
+      const sizeMB = outBytes.byteLength / 1000000;
+      const underLimit = outBytes.byteLength < 100000000;
+      const blob = new Blob([outBytes], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (modelDisplayName || 'minimind2').toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_finetuned.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      el.ftExportProgressFill.style.width = '100%';
+      el.ftExportStatus.textContent = '导出成功：' + sizeMB.toFixed(2) + ' MB（' + (underLimit ? '< 100 MB 达标' : '超过 100 MB 警告') + '）';
+      showSnackbar('已导出微调版单文件 HTML (' + sizeMB.toFixed(2) + ' MB)');
+    } catch (err) {
+      el.ftExportStatus.textContent = '组装失败: ' + err.message;
+      showSnackbar('组装失败: ' + err.message);
+    } finally {
+      exportState = null;
+      el.ftExportHtmlBtn.disabled = false;
+    }
+  }
+
+  // Studio event wiring (backdrop clicks intentionally disabled)
+  el.studioBtn.addEventListener('click', () => openStudioDialog());
+  el.studioCloseBtn.addEventListener('click', closeStudioDialog);
+  document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchStudioTab(btn.getAttribute('data-studio-tab')));
+  });
+
+  if (el.ftProfileSelect) {
+    el.ftProfileSelect.addEventListener('change', async () => {
+      const id = el.ftProfileSelect.value;
+      if (!id) {
+        setActiveProfilePointer(null);
+        const slotProf = await idbGetProfile(currentSessionSlotId());
+        if (slotProf) {
+          applyProfile(slotProf, false, true);
+        } else {
+          ftQaSamples = [];
+          ftRagEntries = [];
+          ftLastLoraBytes = null;
+          renderFtDataList();
+          renderProfileSelect();
+          if (worker) worker.postMessage({ type: 'lora_clear' });
+        }
+        return;
+      }
+      const target = ftProfiles.find((p) => p && p.id === id);
+      if (target) applyProfile(target, true, false);
+    });
+  }
+
+  if (el.ftNewUntunedBtn) {
+    el.ftNewUntunedBtn.addEventListener('click', () => {
+      openDialog({
+        title: '新建未微调档案',
+        desc: '将创建空白档案并恢复原版基座模型；原有微调档案仍保留在浏览器缓存中，随时可切换回来。',
+        showInput: true,
+        inputLabel: '档案名称',
+        inputPlaceholder: '请输入新档案名称',
+        inputValue: '',
+        confirmText: '创建',
+        onConfirm: async (val) => {
+          const name = (val || '').trim();
+          if (!name || name === '当前微调') {
+            showSnackbar('请输入有效的档案名称');
+            return;
+          }
+          const prof = {
+            id: 'prof_' + uid(),
+            modelSig: modelSig,
+            name: name,
+            loraBytes: null,
+            qaSamples: [],
+            ragEntries: [],
+            ragEnabled: ftRagEnabled,
+            loraEnabled: true,
+            loraScale: 1.0,
+            summary: null,
+            updatedAt: Date.now()
+          };
+          upsertProfileLocal(prof);
+          await idbPutProfile(prof);
+          applyProfile(prof, false, false);
+          showSnackbar('已新建未微调档案「' + name + '」');
+        }
+      });
+    });
+  }
+
+  if (el.ftSaveAsProfileBtn) {
+    el.ftSaveAsProfileBtn.addEventListener('click', () => {
+      openDialog({
+        title: '另存为新档案',
+        desc: '将当前微调权重、样本与本地知识库另存为一个新名称保存到浏览器缓存（不下载文件）。',
+        showInput: true,
+        inputLabel: '档案名称',
+        inputPlaceholder: '请输入新档案名称',
+        inputValue: '',
+        confirmText: '保存',
+        onConfirm: async (val) => {
+          const name = (val || '').trim();
+          if (!name || name === '当前微调') {
+            showSnackbar('请输入有效的档案名称');
+            return;
+          }
+          const prof = buildProfileSnapshot('prof_' + uid(), name, ftLastLoraBytes ? ftLastLoraBytes.slice(0) : null);
+          upsertProfileLocal(prof);
+          setActiveProfilePointer(prof.id);
+          await idbPutProfile(prof);
+          renderProfileSelect();
+          showSnackbar('已另存为浏览器缓存档案「' + name + '」');
+        }
+      });
+    });
+  }
+
+  if (el.ftRenameProfileBtn) {
+    el.ftRenameProfileBtn.addEventListener('click', () => {
+      const active = getActiveProfile();
+      if (!active) return;
+      openDialog({
+        title: '重命名档案',
+        showInput: true,
+        inputLabel: '档案名称',
+        inputValue: active.name,
+        confirmText: '保存',
+        onConfirm: async (val) => {
+          const name = (val || '').trim();
+          if (!name || name === '当前微调') {
+            showSnackbar('请输入有效的档案名称');
+            return;
+          }
+          active.name = name;
+          active.updatedAt = Date.now();
+          await idbPutProfile(active);
+          renderProfileSelect();
+          showSnackbar('已重命名为「' + name + '」');
+        }
+      });
+    });
+  }
+
+  if (el.ftDeleteProfileBtn) {
+    el.ftDeleteProfileBtn.addEventListener('click', () => {
+      const active = getActiveProfile();
+      if (!active) return;
+      openDialog({
+        title: '删除缓存档案？',
+        desc: '将从浏览器缓存中移除「' + active.name + '」，此操作不可恢复。',
+        confirmText: '删除',
+        danger: true,
+        onConfirm: async () => {
+          const delId = active.id;
+          ftProfiles = ftProfiles.filter((p) => p && p.id !== delId);
+          await idbDeleteProfile(delId);
+          setActiveProfilePointer(null);
+          renderProfileSelect();
+          showSnackbar('已删除缓存档案「' + active.name + '」');
+        }
+      });
+    });
+  }
+
+  el.ftLoadExampleBtn.addEventListener('click', () => {
+    el.ftRawFactsInput.value = [
+      '星海计划是2026年启动的离线太空农业研究项目。',
+      '星海计划核心舱位于海南文昌，采用全封闭水培循环系统。',
+      '星海计划的第一阶段目标是连续90天实现生菜与番茄自给。',
+      '如果营养液温度超过26度，系统会自动启动半导体制冷降温。',
+      '星海计划的照明方案采用红蓝光谱比例4比1的LED阵列。'
+    ].join('\n');
+  });
+
+  el.ftExpandFactsBtn.addEventListener('click', () => {
+    const raw = el.ftRawFactsInput.value.trim();
+    if (!raw) { showSnackbar('请先粘贴至少 1 句知识点'); return; }
+    if (typeof window.MiniMindRAG === 'undefined') { showSnackbar('知识解析模块未加载'); return; }
+    const expanded = window.MiniMindRAG.expandKnowledgeToQA(raw);
+    if (expanded.qaPairs.length === 0) { showSnackbar('未能解析出有效知识点'); return; }
+    const existingQ = new Set(ftQaSamples.map((x) => x.q));
+    expanded.qaPairs.forEach((p) => { if (!existingQ.has(p.q)) ftQaSamples.push(p); });
+    const existingT = new Set(ftRagEntries.map((x) => x.text || ''));
+    expanded.ragEntries.forEach((r) => { if (!existingT.has(r.text)) ftRagEntries.push(r); });
+    saveFtDataLocal();
+    renderFtDataList();
+    showSnackbar('已生成 ' + expanded.qaPairs.length + ' 条多角度问答并同步到知识库');
+  });
+
+  el.ftAddQABtn.addEventListener('click', () => {
+    const q = el.ftAddQ.value.trim();
+    const a = el.ftAddA.value.trim();
+    if (!q || !a) { showSnackbar('请填写问题和理想回答'); return; }
+    ftQaSamples.push({ id: uid(), q, a, enabled: true });
+    ftRagEntries.push({ id: uid(), text: q + ' ' + a, enabled: true });
+    el.ftAddQ.value = '';
+    el.ftAddA.value = '';
+    saveFtDataLocal();
+    renderFtDataList();
+  });
+
+  el.ftQaList.addEventListener('click', (e) => {
+    const delBtn = e.target.closest('[data-qa-del]');
+    if (delBtn) {
+      const idx = parseInt(delBtn.getAttribute('data-qa-del'), 10);
+      if (idx >= 0) { ftQaSamples.splice(idx, 1); saveFtDataLocal(); renderFtDataList(); }
+    }
+  });
+  el.ftQaList.addEventListener('change', (e) => {
+    const chk = e.target.closest('[data-qa-toggle]');
+    if (chk) {
+      const idx = parseInt(chk.getAttribute('data-qa-toggle'), 10);
+      if (ftQaSamples[idx]) { ftQaSamples[idx].enabled = chk.checked; saveFtDataLocal(); renderFtDataList(); }
+    }
+  });
+
+  el.ftClearDataBtn.addEventListener('click', () => {
+    ftQaSamples = [];
+    ftRagEntries = [];
+    saveFtDataLocal();
+    renderFtDataList();
+    showSnackbar('已清空训练样本与知识库');
+  });
+
+  el.ftImportFileBtn.addEventListener('click', () => el.ftFileInput.click());
+  el.ftFileInput.addEventListener('change', async () => {
+    const file = el.ftFileInput.files && el.ftFileInput.files[0];
+    el.ftFileInput.value = '';
+    if (!file) return;
+    const text = await file.text();
+    let added = 0;
+    if (file.name.endsWith('.txt')) {
+      const exp = window.MiniMindRAG.expandKnowledgeToQA(text);
+      exp.qaPairs.forEach((p) => { ftQaSamples.push(p); added++; });
+      exp.ragEntries.forEach((r) => ftRagEntries.push(r));
+    } else if (file.name.endsWith('.jsonl')) {
+      text.split(/\r?\n/).forEach((line) => {
+        const s = line.trim();
+        if (!s) return;
+        try {
+          const obj = JSON.parse(s);
+          const q = obj.q || obj.question || obj.instruction || obj.prompt || '';
+          const a = obj.a || obj.answer || obj.output || obj.response || '';
+          if (q && a) { ftQaSamples.push({ id: uid(), q, a, enabled: true }); ftRagEntries.push({ id: uid(), text: q + ' ' + a, enabled: true }); added++; }
+        } catch (_) {}
+      });
+    } else {
+      try {
+        const arr = JSON.parse(text);
+        if (Array.isArray(arr)) {
+          arr.forEach((obj) => {
+            const q = obj.q || obj.question || obj.instruction || obj.prompt || '';
+            const a = obj.a || obj.answer || obj.output || obj.response || '';
+            if (q && a) { ftQaSamples.push({ id: uid(), q, a, enabled: true }); ftRagEntries.push({ id: uid(), text: q + ' ' + a, enabled: true }); added++; }
+          });
+        }
+      } catch (_) {}
+    }
+    saveFtDataLocal();
+    renderFtDataList();
+    showSnackbar('已导入 ' + added + ' 条问答样本');
+  });
+
+  function syncRagToggle(val) {
+    ftRagEnabled = Boolean(val);
+    el.ftRagEnabledChk.checked = ftRagEnabled;
+    saveFtDataLocal();
+    resetEngineCache();
+  }
+  el.ftRagEnabledChk.addEventListener('change', () => syncRagToggle(el.ftRagEnabledChk.checked));
+
+  el.ftRagTestBtn.addEventListener('click', () => {
+    const q = el.ftRagTestInput.value.trim();
+    if (!q) return;
+    const hits = window.MiniMindRAG.retrieve(q, ftRagEntries, { topK: 3, minScore: 0.45, maxChars: 340 });
+    if (hits.length === 0) {
+      el.ftRagTestResults.innerHTML = '<div>未命中相关知识（日常对话零污染）</div>';
+    } else {
+      el.ftRagTestResults.innerHTML = hits.map((h, i) =>
+        '<div>' + (i + 1) + '. [得分 ' + h.score.toFixed(2) + '] ' + escapeHtml(h.snippet) + '</div>'
+      ).join('');
+    }
+  });
+
+  el.ftModeGrid.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-ft-mode]');
+    if (!card) return;
+    ftSelectedMode = card.getAttribute('data-ft-mode');
+    el.ftModeGrid.querySelectorAll('.mode-card').forEach((c) => {
+      c.classList.toggle('is-selected', c === card);
+    });
+    if (ftSelectedMode === 'fast') { el.ftLr.value = '0.003'; el.ftLrVal.textContent = '0.0030'; }
+    else { el.ftLr.value = '0.0015'; el.ftLrVal.textContent = '0.0015'; }
+    updateFtEstimate();
+  });
+
+  el.ftRank.addEventListener('change', () => { el.ftRankVal.textContent = el.ftRank.value; updateFtEstimate(); });
+  el.ftEpochs.addEventListener('input', () => { el.ftEpochsVal.textContent = el.ftEpochs.value; });
+  el.ftLr.addEventListener('input', () => { el.ftLrVal.textContent = Number(el.ftLr.value).toFixed(4); });
+  el.ftMaxSeq.addEventListener('input', () => { el.ftMaxSeqVal.textContent = el.ftMaxSeq.value; });
+  el.ftTrainFfnChk.addEventListener('change', updateFtEstimate);
+  el.ftTrainHeadChk.addEventListener('change', updateFtEstimate);
+
+  el.ftStartTrainBtn.addEventListener('click', () => {
+    if (!modelReady || !worker) { showSnackbar('模型仍在加载中'); return; }
+    const active = ftQaSamples.filter((s) => s && s.enabled !== false);
+    if (active.length === 0) { showSnackbar('请先在「1. 知识与样本」添加训练问答'); switchStudioTab('data'); return; }
+    ftTraining = true;
+    el.ftStartTrainBtn.disabled = true;
+    el.ftStopTrainBtn.disabled = false;
+    el.ftProgressFill.style.width = '0%';
+    el.ftTrainStatusText.textContent = '启动微调任务...';
+    worker.postMessage({
+      type: 'train_start',
+      samples: active,
+      ragEntries: ftRagEntries,
+      systemPrompt: state.settings.systemPrompt || '',
+      config: {
+        mode: ftSelectedMode,
+        rank: parseInt(el.ftRank.value, 10) || 8,
+        epochs: parseInt(el.ftEpochs.value, 10) || 12,
+        lr: Number(el.ftLr.value) || 0.0015,
+        maxSeqLen: parseInt(el.ftMaxSeq.value, 10) || 128,
+        trainFfn: el.ftTrainFfnChk.checked,
+        trainHead: el.ftTrainHeadChk.checked,
+        anchorReplay: el.ftAnchorChk.checked,
+        earlyStopLoss: el.ftEarlyStopChk.checked ? 0.08 : 0
+      }
+    });
+  });
+
+  el.ftStopTrainBtn.addEventListener('click', () => {
+    if (worker && ftTraining) {
+      worker.postMessage({ type: 'train_stop' });
+      el.ftTrainStatusText.textContent = '正在安全停止...';
+    }
+  });
+
+  el.ftExportLoraBtn.addEventListener('click', () => {
+    if (worker && ftLoraSummary) {
+      worker.postMessage({ type: 'lora_export', purpose: 'download', ragEntries: ftRagEntries });
+    }
+  });
+
+  el.ftImportLoraBtn.addEventListener('click', () => el.ftLoraFileInput.click());
+  el.ftLoraFileInput.addEventListener('change', async () => {
+    const file = el.ftLoraFileInput.files && el.ftLoraFileInput.files[0];
+    el.ftLoraFileInput.value = '';
+    if (!file || !worker) return;
+    const ab = await file.arrayBuffer();
+    pendingImportLoraName = file.name.replace(/\.mm2lora$/i, '').trim() || '导入微调';
+    ftLastLoraBytes = ab.slice(0);
+    worker.postMessage({ type: 'lora_load', buffer: ab, source: 'manual', enabled: true }, [ab]);
+  });
+
+  el.ftExportHtmlBtn.addEventListener('click', () => {
+    if (!modelReady || !worker) { showSnackbar('模型尚未就绪'); return; }
+    if (ftLoraSummary) {
+      worker.postMessage({ type: 'lora_export', purpose: 'html', ragEntries: ftRagEntries });
+    } else {
+      startHtmlWeightExport(null);
+    }
+  });
+
+  el.teachCancelBtn.addEventListener('click', closeTeachDialog);
+  el.teachSaveBtn.addEventListener('click', () => {
+    const q = el.teachQInput.value.trim();
+    const a = el.teachAInput.value.trim();
+    if (!q || !a) { showSnackbar('请填写提问和理想回复'); return; }
+    ftQaSamples.push({ id: uid(), q, a, enabled: true });
+    ftRagEntries.push({ id: uid(), text: q + ' ' + a, enabled: true });
+    saveFtDataLocal();
+    renderFtDataList();
+    closeTeachDialog();
+    showSnackbar('已加入训练集与知识库，可在右上角「微调」中训练');
   });
 
   /* =================================================================
